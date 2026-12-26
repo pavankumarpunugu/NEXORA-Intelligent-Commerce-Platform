@@ -55,6 +55,26 @@ def _auth_response(user, http_status=status.HTTP_200_OK):
     }, status=http_status)
 
 
+PRODUCT_IMAGE_BY_SKU = {
+    "NXR-PHN-001": "/src/assets/images/product_iphone_16_pro_1798260357414.jpg",
+    "NXR-PHN-002": "/src/assets/images/product_galaxy_s25_ultra_1798261045471.jpg",
+    "NXR-LAP-001": "/src/assets/images/product_macbook_pro_1798260359532.jpg",
+    "NXR-AUD-001": "/src/assets/images/product_sony_wh1000xm5_1798260357448.jpg",
+    "NXR-AUD-005": "/src/assets/images/product_sonos_speaker_1798263641252.jpg",
+    "NXR-AUD-006": "/src/assets/images/product_marshall_speaker_1798261047187.jpg",
+    "NXR-WRB-001": "/src/assets/images/product_apple_watch_10_1798261047238.jpg",
+    "NXR-FTW-001": "/src/assets/images/product_nike_runner_1798260359478.jpg",
+    "NXR-FSH-001": "/src/assets/images/product_mens_overshirt_1798261048022.jpg",
+    "NXR-FSH-003": "/src/assets/images/product_silk_midi_dress_1798263642613.jpg",
+    "NXR-FSH-004": "/src/assets/images/product_wool_coat_1798263641337.jpg",
+    "NXR-FSH-005": "/src/assets/images/product_travel_backpack_1798261047427.jpg",
+    "NXR-FSH-006": "/src/assets/images/product_weekender_duffel_1798263643273.jpg",
+    "NXR-HOM-001": "/src/assets/images/product_desk_lamp_led_1798261046908.jpg",
+    "NXR-BTY-001": "/src/assets/images/product_skincare_serum_1798260360559.jpg",
+    "NXR-SPT-001": "/src/assets/images/product_yoga_mat_1798263641443.jpg",
+    "NXR-SPT-002": "/src/assets/images/product_titanium_flask_1798263644065.jpg",
+}
+
 def _product_payload(product):
     image = next((item for item in product.images.all() if item.is_primary), None)
     if image is None:
@@ -86,7 +106,7 @@ def _product_payload(product):
             "priceDelta": float(variant.price_delta),
             "stock": variant.stock,
         } for variant in product.variants.filter(is_active=True)],
-        "imageUrl": image.image_path if image else "",
+        "imageUrl": PRODUCT_IMAGE_BY_SKU.get(product.sku, ""),
     }
 
 
