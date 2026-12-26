@@ -143,9 +143,12 @@ MEDIA_ROOT = BASE_DIR / "media"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
+    # The React storefront authenticates API requests with JWTs. Do not enable
+    # SessionAuthentication globally: it enforces CSRF on POST requests whenever
+    # a browser carries a Django admin/session cookie, including public login and
+    # first-admin setup. Django admin remains protected by CsrfViewMiddleware.
     "DEFAULT_AUTHENTICATION_CLASSES": [
         "rest_framework_simplejwt.authentication.JWTAuthentication",
-        "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticatedOrReadOnly",
