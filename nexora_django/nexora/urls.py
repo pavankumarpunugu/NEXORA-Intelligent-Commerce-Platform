@@ -5,7 +5,7 @@ from django.contrib import admin
 from django.urls import include, path, re_path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from . import admin_registry  # noqa: F401 - registers all commerce models
-from .storefront import storefront_app
+from .storefront import frontend_asset_redirect, storefront_app
 from .compat_api import (
     CatalogBootstrapView, SetupStatusView, StorefrontLoginView, StorefrontRegisterView,
     StorefrontOrderCreateView, StorefrontAdminSetupView, HealthCheckView,
@@ -64,6 +64,8 @@ urlpatterns = [
     path("api/v1/notifications/", include("apps.notifications.urls")),
     path("api/v1/support/", include("apps.support.urls")),
     path("api/v1/audit/", include("apps.audit.urls")),
+    # Keep legacy root-relative Vite asset URLs working on the unified Django origin.
+    re_path(r"^src/assets/(?P<asset_path>.*)$", frontend_asset_redirect, name="frontend-asset"),
     # React single-page application. Keep API/admin/health routes above this fallback.
     re_path(r"^(?!api/|django-admin/|healthz/|static/).*", storefront_app, name="storefront-app"),
 ]
