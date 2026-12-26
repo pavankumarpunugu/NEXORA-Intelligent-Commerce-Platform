@@ -170,12 +170,13 @@ def test_storefront_registration_and_authenticated_profile():
     assert profile.data["user"]["email"] == "storefront-buyer@nexora.example"
 
 
-def test_storefront_checkout_creates_order_and_demo_payment(sample_product):
+def test_storefront_checkout_requires_login_and_creates_demo_order(sample_product, customer):
     from rest_framework.test import APIClient
+    from apps.orders.models import Order
 
-    response = APIClient().post("/api/orders", {
-        "customerName": "Guest Buyer",
-        "customerEmail": "guest@nexora.example",
+    payload = {
+        "customerName": "Registered Buyer",
+        "customerEmail": customer.email,
         "customerPhone": "9876543210",
         "address": "12 Test Street",
         "city": "Anantapur",
@@ -184,12 +185,22 @@ def test_storefront_checkout_creates_order_and_demo_payment(sample_product):
         "paymentMethod": "UPI",
         "simulatedOutcome": "SUCCESS",
         "items": [{"productId": sample_product.pk, "variantId": None, "quantity": 2}],
-    }, format="json")
+    }
+
+    anonymous = APIClient().post("/api/orders", payload, format="json")
+    assert anonymous.status_code == 401
+    assert Order.objects.count() == 0
+    assert sample_product.stock == 5
+
+    client = APIClient()
+    client.force_authenticate(user=customer)
+    response = client.post("/api/orders", payload, format="json")
     assert response.status_code == 201
     order_data = response.data["order"]
     assert order_data["paymentStatus"] == "SUCCESS"
     assert order_data["isDemo"] is True
     assert order_data["total"] > 0
+    assert Order.objects.get(order_number=order_data["orderNumber"]).user == customer
     sample_product.refresh_from_db()
     assert sample_product.stock == 3
 
