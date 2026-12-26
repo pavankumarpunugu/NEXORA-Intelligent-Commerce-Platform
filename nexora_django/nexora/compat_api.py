@@ -19,7 +19,9 @@ from apps.catalog.models import Product
 from apps.cart.models import CartItem
 from apps.cart.services import get_or_create_cart
 from apps.coupons.models import Coupon
-from apps.orders.models import Order, create_order_from_cart
+from apps.orders.models import Order, OrderStatus, create_order_from_cart
+from apps.inventory.models import release_reservations_for_order
+from apps.returns.models import ReturnRequest
 from apps.payments.models import process_demo_payment, PaymentStatus
 from apps.reviews.models import Review
 from apps.wishlist.models import Wishlist, WishlistItem
@@ -478,3 +480,57 @@ class StorefrontSessionsView(APIView):
 
     def post(self, request):
         return Response({"message": "Other active sessions have been revoked."})
+
+
+class StorefrontChangePasswordView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        from django.contrib.auth.password_validation import validate_password
+        from django.core.exceptions import ValidationError
+        current = str(request.data.get("currentPassword", ""))
+        new = str(request.data.get("newPassword", ""))
+        confirm = str(request.data.get("confirmPassword", ""))
+        if not request.user.check_password(current):
+            return Response({"error": "Current password is incorrect."}, status=400)
+        if new != confirm:
+            return Response({"error": "New passwords do not match."}, status=400)
+        try:
+            validate_password(new, request.user)
+        except ValidationError as exc:
+            return Response({"error": " ".join(exc.messages)}, status=400)
+        request.user.set_password(new)
+        request.user.save(update_fields=["password", "updated_at"])
+        return Response({"message": "Password updated successfully."})
+
+
+class StorefrontOrderActionView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, order_number, action):
+        order = Order.objects.filter(order_number=order_number, user=request.user).first()
+        if not order:
+            return Response({"error": "Order not found."}, status=404)
+        if action == "cancel":
+            if order.status not in (OrderStatus.PENDING, OrderStatus.CONFIRMED):
+                return Response({"error": "This order can no longer be cancelled."}, status=400)
+            order.status = OrderStatus.CANCELLED
+            order.save(update_fields=["status", "updated_at"])
+            release_reservations_for_order(order.order_number, reason="Customer cancelled order")
+            payment = order.payments.first()
+            payload = _order_payload(order, payment)
+            return Response({"order": payload})
+        if action == "return":
+            if order.status != OrderStatus.DELIVERED:
+                return Response({"error": "Only delivered orders can be returned."}, status=400)
+            reason = str(request.data.get("reason", "")).strip()
+            if not reason:
+                return Response({"error": "A return reason is required."}, status=400)
+            ReturnRequest.objects.get_or_create(
+                order=order, user=request.user,
+                defaults={"reason": reason, "details": str(request.data.get("details", ""))},
+            )
+            order.status = OrderStatus.RETURN_REQUESTED
+            order.save(update_fields=["status", "updated_at"])
+            return Response({"order": _order_payload(order, order.payments.first())})
+        return Response({"error": "Unsupported order action."}, status=400)
