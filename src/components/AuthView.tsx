@@ -326,13 +326,13 @@ export function AuthView({
         {mode === 'login' && (
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="mb-1.5 block text-xs font-medium text-[#171A2B]">Email or username</label>
+              <label className="mb-1.5 block text-xs font-medium text-[#171A2B]">Email address</label>
               <input
-                type="text"
+                type="email"
                 value={loginEmail}
                 onChange={(e) => setLoginEmail(e.target.value)}
                 required
-                autoComplete="username"
+                autoComplete="email"
                 placeholder="you@example.com"
                 className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#7657FF]"
               />
