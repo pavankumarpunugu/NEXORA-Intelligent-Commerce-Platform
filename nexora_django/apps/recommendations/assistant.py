@@ -1,39 +1,58 @@
-"""Optional server-side Gemini shopping assistant grounded strictly on live ORM data."""
-import os
+"""Deterministic shopping assistant grounded in the live NEXORA catalog."""
+import re
+
 from apps.catalog.models import Product
 
 
 def answer_shopping_query(user_message: str) -> dict:
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        return {
-            "available": False,
-            "reply": "The AI shopping assistant is currently disabled because GEMINI_API_KEY is not configured on the server. All storefront and ML features remain available.",
-        }
-
-    # Pull live, verified catalog facts (never let model invent stock, price, or SKUs)
+    """Recommend real active products using local catalog matching only."""
     products = list(
         Product.objects.filter(status="ACTIVE")
         .select_related("brand", "category")
-        .order_by("-sold_count")[:25]
+        .order_by("-sold_count", "name")[:100]
     )
-    catalog_context = "\n".join(
-        f"- {p.sku} | {p.brand.name} {p.name} ({p.category.name}) | INR {p.price} | Stock: {p.stock}"
-        for p in products
-    )
+    tokens = {
+        token for token in re.findall(r"[a-z0-9]+", user_message.lower())
+        if len(token) > 1
+    }
+    budget_match = re.search(r"(?:under|below|budget|less than)\s*₹?\s*([\d,]+)", user_message.lower())
+    budget = int(budget_match.group(1).replace(",", "")) if budget_match else None
 
-    from google import genai  # Lazy optional import
+    scored = []
+    for product in products:
+        searchable = " ".join([
+            product.name, product.brand.name, product.category.name,
+            product.short_description, product.description, " ".join(product.tags or []),
+        ]).lower()
+        score = sum(1 for token in tokens if token in searchable)
+        if budget is not None:
+            if product.price <= budget:
+                score += 3
+            else:
+                score -= 3
+        if score > 0:
+            scored.append((score, product))
 
-    client = genai.Client(api_key=api_key)
-    system_prompt = (
-        "You are the NEXORA shopping assistant. ONLY reference products, prices, SKUs, and stock "
-        "counts listed in the catalog context below. Never invent products, discounts, or policies. "
-        "Shipping policy: Free standard shipping on orders >= INR 2,999; otherwise INR 149. "
-        "Express shipping is INR 349. Returns are accepted within 14 days of delivery.\n\n"
-        f"LIVE CATALOG:\n{catalog_context}"
-    )
-    response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=f"{system_prompt}\n\nCustomer question: {user_message}",
-    )
-    return {"available": True, "reply": response.text or ""}
+    scored.sort(key=lambda item: (item[0], item[1].sold_count, item[1].stock), reverse=True)
+    matches = [product for _, product in scored[:5]]
+    if not matches:
+        matches = [product for product in products if product.stock > 0][:5]
+
+    if not matches:
+        reply = "I couldn't find any active products in the catalog right now. Please try again later."
+    elif scored:
+        details = "; ".join(
+            f"{p.brand.name} {p.name} (₹{p.price:,.2f}, "
+            f"{p.stock} in stock)" for p in matches[:3]
+        )
+        reply = f"Based on the live NEXORA catalog, these are the closest matches: {details}."
+    else:
+        details = "; ".join(
+            f"{p.brand.name} {p.name} (₹{p.price:,.2f})" for p in matches[:3]
+        )
+        reply = f"I couldn't find an exact match, but these popular in-stock products may help: {details}."
+
+    return {"available": True, "reply": reply, "matched_products": [
+        {"id": p.id, "sku": p.sku, "name": p.name, "price": str(p.price), "stock": p.stock}
+        for p in matches
+    ]}
