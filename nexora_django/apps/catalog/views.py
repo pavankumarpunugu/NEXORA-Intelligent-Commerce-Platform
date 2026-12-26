@@ -107,7 +107,7 @@ class ProductViewSet(viewsets.ModelViewSet):
     serializer_class = ProductSerializer
     permission_classes = [IsAdminOrReadOnly]
     filterset_class = ProductFilter
-    filter_backends = [django_filters.DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
+    filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["name", "sku", "brand__name", "category__name", "short_description", "description"]
     ordering_fields = ["price", "rating_avg", "sold_count", "created_at"]
     lookup_field = "slug"
