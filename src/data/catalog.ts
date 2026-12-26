@@ -100,6 +100,14 @@ const RAW_PRODUCTS: RawTuple[] = [
   ['NXR-BTY-004', 'Mineral Matte SPF 50 Fluid', 'beauty', 'La Roche-Posay', 2499, 2899, 49, ['sunscreen', 'spf50', 'daily', 'skincare']],
   ['NXR-SPT-001', 'Grip-Pro Natural Rubber Mat', 'footwear', 'Lululemon', 7990, 8990, 31, ['yoga', 'fitness', 'mat', 'wellness'], IMG_YOGA_MAT],
   ['NXR-SPT-002', 'Insulated Titanium Flask 750ml', 'home', 'Hydro Flask', 3890, 4490, 44, ['bottle', 'travel', 'hydration'], IMG_FLASK],
+  ['NXR-TAB-001', 'iPad Air 11-inch M2 Wi-Fi', 'laptops', 'Apple', 59900, 64900, 18, ['tablet', 'm2', 'portable', 'creative']],
+  ['NXR-AUD-007', 'HomePod Mini Smart Speaker', 'audio', 'Apple', 10900, 11900, 25, ['smart-speaker', 'home-audio', 'siri']],
+  ['NXR-HOM-006', 'UltraWide 34-inch QHD Monitor', 'home', 'LG', 32990, 36990, 13, ['monitor', 'ultrawide', 'workspace']],
+  ['NXR-HOM-007', 'Mechanical Wireless Keyboard', 'home', 'Logitech', 8995, 9995, 36, ['keyboard', 'wireless', 'workspace']],
+  ['NXR-FTW-006', 'Cloud 5 Everyday Running Shoes', 'footwear', 'On', 14999, 16999, 22, ['running', 'comfort', 'everyday']],
+  ['NXR-FSH-007', 'Lightweight Everyday Bomber Jacket', 'fashion', 'Uniqlo', 6990, 7990, 31, ['jacket', 'outerwear', 'everyday']],
+  ['NXR-BTY-005', 'Hydrating Hyaluronic Acid Serum', 'beauty', 'The Ordinary', 999, 1299, 64, ['serum', 'hydration', 'skincare']],
+  ['NXR-HOM-008', 'Compact Espresso Coffee Machine', 'home', 'DeLonghi', 24990, 27990, 8, ['coffee', 'espresso', 'kitchen']],
 ];
 
 export const INITIAL_PRODUCTS: Product[] = RAW_PRODUCTS.map(
