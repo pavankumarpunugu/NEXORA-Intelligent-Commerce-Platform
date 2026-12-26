@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from django.contrib.auth import authenticate
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Sum, Count, Avg
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.response import Response
@@ -22,6 +22,7 @@ from apps.coupons.models import Coupon
 from apps.orders.models import Order, OrderStatus, create_order_from_cart
 from apps.inventory.models import release_reservations_for_order
 from apps.returns.models import ReturnRequest
+from apps.accounts.permissions import IsAdminRole
 from apps.payments.models import process_demo_payment, PaymentStatus
 from apps.reviews.models import Review
 from apps.wishlist.models import Wishlist, WishlistItem
@@ -534,3 +535,68 @@ class StorefrontOrderActionView(APIView):
             order.save(update_fields=["status", "updated_at"])
             return Response({"order": _order_payload(order, order.payments.first())})
         return Response({"error": "Unsupported order action."}, status=400)
+
+
+class StorefrontAdminOverviewView(APIView):
+    permission_classes = [IsAdminRole]
+
+    def get(self, request):
+        from datetime import timedelta
+        from django.utils import timezone
+
+        days = max(1, min(int(request.query_params.get("days", 30)), 90))
+        now = timezone.now()
+        current_start = now - timedelta(days=days)
+        previous_start = current_start - timedelta(days=days)
+        current_orders = Order.objects.filter(created_at__gte=current_start).exclude(status="CANCELLED")
+        previous_orders = Order.objects.filter(created_at__gte=previous_start, created_at__lt=current_start).exclude(status="CANCELLED")
+        current_revenue = current_orders.aggregate(total=Sum("total_amount"))["total"] or Decimal("0")
+        previous_revenue = previous_orders.aggregate(total=Sum("total_amount"))["total"] or Decimal("0")
+        current_count = current_orders.count()
+        previous_count = previous_orders.count()
+        customers = CustomUser.objects.filter(role="CUSTOMER")
+        products = Product.objects.all()
+        pending_count = Order.objects.filter(status__in=["PENDING", "CONFIRMED", "PROCESSING", "PACKED"]).count()
+        low_stock = products.filter(stock__lte=models.F("low_stock_threshold"), stock__gt=0).count()
+        average = current_orders.aggregate(value=Avg("total_amount"))["value"] or Decimal("0")
+
+        def delta(current, previous):
+            if not previous:
+                return 100.0 if current else 0.0
+            return round((float(current - previous) / float(previous)) * 100, 1)
+
+        daily = []
+        for offset in range(days - 1, -1, -1):
+            day = (now - timedelta(days=offset)).date()
+            value = Order.objects.filter(created_at__date=day).exclude(status="CANCELLED").aggregate(total=Sum("total_amount"))["total"] or Decimal("0")
+            daily.append({"day": day.isoformat(), "revenue": float(value)})
+
+        recent_orders = Order.objects.order_by("-created_at")[:6]
+        customer_rows = customers.annotate(
+            order_count=Count("orders", distinct=True),
+            total_spent=Sum("orders__total_amount"),
+        ).order_by("-date_joined")[:6]
+        best_sellers = products.order_by("-sold_count")[:6]
+        return Response({
+            "kpis": {
+                "totalRevenue": {"value": float(current_revenue), "deltaPct": delta(current_revenue, previous_revenue)},
+                "totalOrders": {"value": current_count, "deltaPct": delta(current_count, previous_count)},
+                "totalCustomers": {"value": customers.count(), "deltaPct": 0.0},
+                "averageOrderValue": {"value": float(average)},
+                "totalProducts": {"value": products.count()},
+                "pendingOrders": {"value": pending_count},
+                "lowStockProducts": {"value": low_stock},
+            },
+            "dailySeries": daily,
+            "recentOrders": [{
+                "order_number": o.order_number, "customer_name": o.customer_name,
+                "total": float(o.total_amount), "status": o.status,
+            } for o in recent_orders],
+            "recentCustomers": [{
+                "id": str(u.pk), "full_name": u.full_name, "email": u.email,
+                "total_spent": float(u.total_spent or 0), "order_count": u.order_count,
+            } for u in customer_rows],
+            "bestSellers": [{
+                "sku": p.sku, "name": p.name, "units": p.sold_count,
+            } for p in best_sellers],
+        })
