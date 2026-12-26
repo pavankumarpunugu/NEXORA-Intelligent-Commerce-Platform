@@ -5,7 +5,7 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import TemplateView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
-from .compat_api import (
+from . import admin_registry  # noqa: F401 - registers all commerce models\nfrom .compat_api import (
     CatalogBootstrapView, SetupStatusView, StorefrontLoginView, StorefrontRegisterView,
     StorefrontOrderCreateView, StorefrontAdminSetupView, HealthCheckView,
     StorefrontProfileView, StorefrontWishlistView, StorefrontAccountOverviewView,
