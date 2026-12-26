@@ -6,7 +6,8 @@ Django models in PostgreSQL; this module contains no SQLite or external LLM logi
 from decimal import Decimal
 
 from django.contrib.auth import authenticate
-from django.db import transaction\nfrom django.db.models import Sum
+from django.db import transaction
+from django.db.models import Sum
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.response import Response
@@ -20,7 +21,8 @@ from apps.cart.services import get_or_create_cart
 from apps.coupons.models import Coupon
 from apps.orders.models import Order, create_order_from_cart
 from apps.payments.models import process_demo_payment, PaymentStatus
-from apps.reviews.models import Review\nfrom apps.wishlist.models import Wishlist, WishlistItem
+from apps.reviews.models import Review
+from apps.wishlist.models import Wishlist, WishlistItem
 
 
 def _user_payload(user):
