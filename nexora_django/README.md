@@ -14,7 +14,7 @@
   - `apps/recommendations/rfm_segmentation.py` — K-Means clustering on Recency, Frequency, Monetary, AOV
   - `apps/recommendations/sales_forecasting.py` — Ridge regression with lag/rolling/calendar features + MAE/RMSE holdout metrics
   - `apps/recommendations/sentiment.py` — Deterministic Positive/Neutral/Negative review sentiment classifier
-  - `apps/recommendations/assistant.py` — Optional server-side Gemini shopping assistant grounded strictly on live ORM catalog
+  - `apps/recommendations/assistant.py` — Deterministic shopping assistant grounded strictly on live ORM catalog; no external LLM API or key required
 - **Deployment**: Gunicorn, WhiteNoise, `Procfile`, `render.yaml`
 
 ## Django Apps
