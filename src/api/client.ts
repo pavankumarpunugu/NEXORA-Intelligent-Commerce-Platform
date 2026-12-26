@@ -3,7 +3,7 @@
  * Holds the session Bearer token strictly in memory (never localStorage/sessionStorage).
  */
 
-let memoryToken: string | null = null;
+const API_BASE_URL = ((import.meta as any).env?.VITE_API_BASE_URL || '').replace(/\\/+$/, '');\n\nfunction apiUrl(path: string): string {\n  if (/^https?:\\/\\//i.test(path)) return path;\n  return `${API_BASE_URL}${path.startsWith('/') ? path : `/${path}`}`;\n}\n\nlet memoryToken: string | null = null;
 
 export function setAuthToken(token: string | null): void {
   memoryToken = token;
@@ -35,7 +35,7 @@ export async function apiRequest<T = any>(
     headers['Authorization'] = `Bearer ${memoryToken}`;
   }
 
-  const res = await fetch(url, {
+  const res = await fetch(apiUrl(url), {
     ...options,
     headers,
   });
@@ -60,7 +60,7 @@ export async function apiRequest<T = any>(
 export async function downloadAuthedCSV(path: string, filename: string): Promise<void> {
   const headers: Record<string, string> = {};
   if (memoryToken) headers['Authorization'] = `Bearer ${memoryToken}`;
-  const res = await fetch(path, { headers });
+  const res = await fetch(apiUrl(path), { headers });
   if (!res.ok) {
     throw new ApiError(`Export failed (${res.status})`, res.status);
   }
