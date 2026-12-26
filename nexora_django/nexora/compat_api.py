@@ -285,3 +285,13 @@ class StorefrontAdminSetupView(APIView):
         )
         CustomerProfile.objects.get_or_create(user=user)
         return _auth_response(user, status.HTTP_201_CREATED)
+
+
+class HealthCheckView(APIView):
+    authentication_classes = []
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        from django.db import connection
+        connection.ensure_connection()
+        return Response({"status": "ok", "database": "connected", "service": "nexora-django"})
