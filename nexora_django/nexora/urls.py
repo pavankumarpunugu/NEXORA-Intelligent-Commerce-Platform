@@ -17,6 +17,7 @@ urlpatterns = [
     path("api/auth/setup-status", SetupStatusView.as_view(), name="storefront-setup-status"),
     path("api/auth/login", StorefrontLoginView.as_view(), name="storefront-login"),
     path("api/auth/register", StorefrontRegisterView.as_view(), name="storefront-register"),
+    path("api/auth/setup-admin", StorefrontAdminSetupView.as_view(), name="storefront-admin-setup"),
     path("api/orders", StorefrontOrderCreateView.as_view(), name="storefront-order-create"),
     # REST API v1
     path("api/v1/auth/", include("apps.accounts.urls")),
