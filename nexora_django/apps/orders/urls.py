@@ -14,7 +14,8 @@ from .models import Order, OrderItem, OrderStatus, create_order_from_cart
 class OrderViewSet(viewsets.ReadOnlyModelViewSet):
     throttle_scope = "checkout"
     serializer_class = OrderSerializer
-
+    permission_classes = [permissions.IsAuthenticated]
+    lookup_field = "order_number"
 
 class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:
