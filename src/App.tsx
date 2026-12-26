@@ -382,6 +382,12 @@ export default function App() {
 
   const goCollection = (collection: 'deals' | 'new' | 'bestsellers') => {
     setSelectedCategory('all');
+    setSelectedBrands([]);
+    setMaxPrice(210000);
+    setMinDiscount(0);
+    setMinRating(0);
+    setInStockOnly(false);
+    setSearchQuery('');
     setSelectedCollection(collection);
     setPage(1);
     setRoute('catalog');
@@ -636,6 +642,20 @@ export default function App() {
             </button>
           </div>
         </div>
+
+        {/* Compact mobile storefront navigation */}
+        {route !== 'admin' && (
+          <nav aria-label="Store navigation" className="lg:hidden border-t border-slate-100 bg-white">
+            <div className="mx-auto flex max-w-[1440px] items-center gap-2 overflow-x-auto no-scrollbar px-4 py-2">
+              <button onClick={() => goCategory('all')} className="shrink-0 rounded-full bg-[#101426] px-3 py-1.5 text-[11px] font-semibold text-white">Shop</button>
+              <button onClick={() => goCollection('deals')} className="shrink-0 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] font-medium text-[#171A2B]">Deals</button>
+              <button onClick={() => goCollection('new')} className="shrink-0 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] font-medium text-[#171A2B]">New Arrivals</button>
+              <button onClick={() => goCollection('bestsellers')} className="shrink-0 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] font-medium text-[#171A2B]">Best Sellers</button>
+              <button onClick={() => openInfo('about')} className="shrink-0 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] font-medium text-[#171A2B]">About</button>
+              <button onClick={() => openInfo('contact')} className="shrink-0 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] font-medium text-[#171A2B]">Contact</button>
+            </div>
+          </nav>
+        )}
 
         {/* Clean Category Thumbnail Strip */}
         {route !== 'admin' && (
