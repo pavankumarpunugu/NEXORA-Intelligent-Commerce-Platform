@@ -5,12 +5,19 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import TemplateView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+from .compat_api import CatalogBootstrapView, SetupStatusView, StorefrontLoginView, StorefrontRegisterView, StorefrontOrderCreateView
 
 urlpatterns = [
     path("django-admin/", admin.site.urls),
     # OpenAPI schema & docs
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
+    # Compatibility endpoints used by the React storefront. Django is the only commerce backend.
+    path("api/catalog/bootstrap", CatalogBootstrapView.as_view(), name="storefront-catalog-bootstrap"),
+    path("api/auth/setup-status", SetupStatusView.as_view(), name="storefront-setup-status"),
+    path("api/auth/login", StorefrontLoginView.as_view(), name="storefront-login"),
+    path("api/auth/register", StorefrontRegisterView.as_view(), name="storefront-register"),
+    path("api/orders", StorefrontOrderCreateView.as_view(), name="storefront-order-create"),
     # REST API v1
     path("api/v1/auth/", include("apps.accounts.urls")),
     path("api/v1/catalog/", include("apps.catalog.urls")),
