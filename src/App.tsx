@@ -254,13 +254,11 @@ export default function App() {
   useEffect(() => {
     if (route !== 'home' || heroSlides.length < 2) return;
     const timer = window.setInterval(() => {
-      setSlideIdx((current) => {
-        setPreviousSlideIdx(current);
-        return (current + 1) % heroSlides.length;
-      });
+      setPreviousSlideIdx(slideIdx);
+      setSlideIdx((current) => (current + 1) % heroSlides.length);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [route, heroSlides.length]);
+  }, [route, heroSlides.length, slideIdx]);
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
