@@ -69,6 +69,7 @@ export default function App() {
   const [infoPage, setInfoPage] = useState<InfoPageKey>('about');
   const [bannerVisible, setBannerVisible] = useState(true);
   const [slideIdx, setSlideIdx] = useState(0);
+  const [previousSlideIdx, setPreviousSlideIdx] = useState<number | null>(null);
 
   const [products, setProducts] = useState<Product[]>(INITIAL_PRODUCTS);
   const [reviews, setReviews] = useState<Review[]>(INITIAL_REVIEWS);
@@ -236,14 +237,28 @@ export default function App() {
 
   const activeSlide = heroSlides[slideIdx];
 
+  const goToSlide = (nextIndex: number) => {
+    if (nextIndex === slideIdx) return;
+    setPreviousSlideIdx(slideIdx);
+    setSlideIdx(nextIndex);
+  };
+
+  // Keep the outgoing slide underneath the incoming slide during the crossfade.
+  useEffect(() => {
+    if (previousSlideIdx === null) return;
+    const cleanup = window.setTimeout(() => setPreviousSlideIdx(null), 900);
+    return () => window.clearTimeout(cleanup);
+  }, [previousSlideIdx, slideIdx]);
+
   // Automatically advance the home-page hero carousel every five seconds.
   useEffect(() => {
     if (route !== 'home' || heroSlides.length < 2) return;
     const timer = window.setInterval(() => {
+      setPreviousSlideIdx(slideIdx);
       setSlideIdx((current) => (current + 1) % heroSlides.length);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [route, heroSlides.length]);
+  }, [route, heroSlides.length, slideIdx]);
 
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -686,7 +701,7 @@ export default function App() {
             {/* Colorful Aurora Carousel Hero */}
             <section className="mx-auto max-w-[1440px] px-6 py-8 lg:py-10">
               <div className="nx-hero-surface relative grid gap-6 lg:grid-cols-12 items-stretch rounded-3xl border border-[#7657FF]/15 overflow-hidden shadow-xl shadow-[#536DFF]/[0.06]">
-                <div key={`copy-${slideIdx}`} className="nx-animate-fade-up lg:col-span-5 flex flex-col justify-center p-8 lg:p-14">
+                <div key={`copy-${slideIdx}`} className="nx-hero-copy-enter lg:col-span-5 flex flex-col justify-center p-8 lg:p-14">
                   <p className="text-xs font-semibold tracking-wide nx-gradient-text">{activeSlide.kicker}</p>
                   <h1 className="mt-2.5 text-3xl lg:text-5xl font-bold tracking-tight leading-[1.08] text-[#171A2B] [text-wrap:balance]">
                     {activeSlide.title}
@@ -712,7 +727,7 @@ export default function App() {
                     {heroSlides.map((s, i) => (
                       <button
                         key={s.title}
-                        onClick={() => setSlideIdx(i)}
+                        onClick={() => goToSlide(i)}
                         aria-label={`Slide ${i + 1}`}
                         className={`h-1.5 rounded-full transition-all duration-300 ${
                           i === slideIdx
@@ -724,25 +739,37 @@ export default function App() {
                   </div>
                 </div>
                 <div className="lg:col-span-7 relative min-h-[280px] lg:min-h-[430px] flex items-center justify-center overflow-hidden">
+                  {previousSlideIdx !== null && (
+                    <img
+                      key={`outgoing-img-${previousSlideIdx}`}
+                      src={heroSlides[previousSlideIdx].image}
+                      alt=""
+                      aria-hidden="true"
+                      referrerPolicy="no-referrer"
+                      className={`absolute inset-0 h-full w-full ${heroSlides[previousSlideIdx].crop} ${
+                        previousSlideIdx === 0 ? 'object-cover' : 'object-contain bg-white/80 p-8'
+                      }`}
+                    />
+                  )}
                   <img
                     key={`img-${slideIdx}`}
                     src={activeSlide.image}
                     alt={activeSlide.title}
                     referrerPolicy="no-referrer"
-                    className={`nx-animate-fade-in h-full w-full ${activeSlide.crop} ${
+                    className={`nx-hero-image-enter relative z-[1] h-full w-full ${activeSlide.crop} ${
                       slideIdx === 0 ? 'object-cover' : 'object-contain bg-white/80 p-8 nx-animate-float'
                     }`}
                   />
                 </div>
                 <button
-                  onClick={() => setSlideIdx((i) => (i - 1 + heroSlides.length) % heroSlides.length)}
+                  onClick={() => goToSlide((slideIdx - 1 + heroSlides.length) % heroSlides.length)}
                   aria-label="Previous slide"
                   className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 backdrop-blur-sm p-2 shadow-md border border-slate-200 text-[#171A2B] transition-all duration-150 hover:bg-white hover:scale-110 hover:text-[#7657FF]"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
                 <button
-                  onClick={() => setSlideIdx((i) => (i + 1) % heroSlides.length)}
+                  onClick={() => goToSlide((slideIdx + 1) % heroSlides.length)}
                   aria-label="Next slide"
                   className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-white/90 backdrop-blur-sm p-2 shadow-md border border-slate-200 text-[#171A2B] transition-all duration-150 hover:bg-white hover:scale-110 hover:text-[#7657FF]"
                 >
