@@ -572,7 +572,16 @@ export default function App() {
             )}
           </div>
 
-          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-[#777E93]">
+          <nav className="hidden lg:flex items-center gap-4 text-xs font-medium text-[#777E93]">
+            <button
+              onClick={() => { setMinDiscount(10); setSortBy('discount'); setSelectedCategory('all'); setPage(1); setRoute('catalog'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+              className="relative py-1 whitespace-nowrap transition-colors hover:text-[#536DFF]"
+            >
+              Deals
+            </button>
+            <button onClick={() => openInfo('about')} className="py-1 whitespace-nowrap transition-colors hover:text-[#536DFF]">About</button>
+            <button onClick={() => openInfo('contact')} className="py-1 whitespace-nowrap transition-colors hover:text-[#536DFF]">Contact</button>
+            <button onClick={() => openInfo('faq')} className="py-1 whitespace-nowrap transition-colors hover:text-[#536DFF]">Help / FAQ</button>
             <button
               onClick={() => goCategory('all')}
               className={`relative py-1 transition-colors hover:text-[#171A2B] whitespace-nowrap ${
