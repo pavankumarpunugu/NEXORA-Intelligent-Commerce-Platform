@@ -11,7 +11,7 @@ from .compat_api import (
     StorefrontProfileView, StorefrontWishlistView, StorefrontAccountOverviewView,
     StorefrontAccountOrdersView, StorefrontAddressesView, StorefrontAddressDetailView,
     StorefrontAccountReviewsView, StorefrontReviewCreateView,
-    StorefrontEmptyNotificationsView, StorefrontSessionsView,
+    StorefrontEmptyNotificationsView, StorefrontSessionsView, StorefrontChangePasswordView,\n    StorefrontOrderActionView,
 )
 
 urlpatterns = [
@@ -27,10 +27,10 @@ urlpatterns = [
     path("api/auth/register", StorefrontRegisterView.as_view(), name="storefront-register"),
     path("api/auth/setup-admin", StorefrontAdminSetupView.as_view(), name="storefront-admin-setup"),
     path("api/auth/profile", StorefrontProfileView.as_view(), name="storefront-profile"),
-    path("api/auth/sessions", StorefrontSessionsView.as_view(), name="storefront-sessions"),
+    path("api/auth/change-password", StorefrontChangePasswordView.as_view(), name="storefront-change-password"),\n    path("api/auth/sessions", StorefrontSessionsView.as_view(), name="storefront-sessions"),
     path("api/auth/sessions/revoke-others", StorefrontSessionsView.as_view(), name="storefront-revoke-sessions"),
     path("api/account/overview", StorefrontAccountOverviewView.as_view(), name="storefront-account-overview"),
-    path("api/account/orders", StorefrontAccountOrdersView.as_view(), name="storefront-account-orders"),
+    path("api/account/orders", StorefrontAccountOrdersView.as_view(), name="storefront-account-orders"),\n    path("api/account/orders/<str:order_number>/<str:action>", StorefrontOrderActionView.as_view(), name="storefront-order-action"),
     path("api/account/addresses", StorefrontAddressesView.as_view(), name="storefront-addresses"),
     path("api/account/addresses/<int:address_id>", StorefrontAddressDetailView.as_view(), name="storefront-address-detail"),
     path("api/account/wishlist", StorefrontWishlistView.as_view(), name="storefront-wishlist"),
