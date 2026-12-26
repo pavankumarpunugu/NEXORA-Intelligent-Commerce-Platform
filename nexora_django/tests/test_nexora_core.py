@@ -218,12 +218,13 @@ def test_one_time_admin_setup_and_admin_overview():
 
 def test_react_storefront_uses_django_same_origin_fallback():
     from django.urls import resolve
-    from nexora.storefront import storefront_app
+    from nexora.storefront import frontend_asset_redirect, storefront_app
 
     assert resolve("/").func is storefront_app
     assert resolve("/catalog/").func is storefront_app
     assert resolve("/product/test-product/").func is storefront_app
     assert resolve("/checkout/").func is storefront_app
+    assert resolve("/src/assets/images/demo.jpg").func is frontend_asset_redirect
     # API endpoints must remain API views rather than falling through to the SPA.
     assert resolve("/api/catalog/bootstrap").func.view_class.__name__ == "CatalogBootstrapView"
 
