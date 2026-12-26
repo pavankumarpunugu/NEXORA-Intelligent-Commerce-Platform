@@ -6,6 +6,7 @@ Django models in PostgreSQL; this module contains no SQLite or external LLM logi
 from decimal import Decimal
 
 from django.contrib.auth import authenticate
+from django.contrib.staticfiles.storage import staticfiles_storage
 from django.db import transaction
 from django.db.models import Sum, Count, Avg, F
 from django.utils import timezone
@@ -79,6 +80,12 @@ def _product_payload(product):
     image = next((item for item in product.images.all() if item.is_primary), None)
     if image is None:
         image = next(iter(product.images.all()), None)
+    mapped_image = PRODUCT_IMAGE_BY_SKU.get(product.sku, "")
+    if mapped_image:
+        try:
+            mapped_image = staticfiles_storage.url(f"frontend{mapped_image}")
+        except ValueError:
+            mapped_image = f"/static/frontend{mapped_image}"
     return {
         "id": str(product.pk),
         "sku": product.sku,
@@ -106,7 +113,7 @@ def _product_payload(product):
             "priceDelta": float(variant.price_delta),
             "stock": variant.stock,
         } for variant in product.variants.filter(is_active=True)],
-        "imageUrl": PRODUCT_IMAGE_BY_SKU.get(product.sku, ""),
+        "imageUrl": mapped_image,
     }
 
 
