@@ -1,0 +1,206 @@
+@import "tailwindcss";
+
+@theme {
+  --color-nx-dark: #101426;
+  --color-nx-surface: #171B30;
+  --color-nx-violet: #7657FF;
+  --color-nx-indigo: #536DFF;
+  --color-nx-lavender: #EAE7FF;
+  --color-nx-cyan: #42D9E8;
+  --color-nx-coral: #FF7B72;
+  --color-nx-emerald: #20C997;
+  --color-nx-bg: #F8F9FC;
+  --color-nx-text: #171A2B;
+  --color-nx-muted: #777E93;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: #F8F9FC;
+    color: #171A2B;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes nx-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nx-fade-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes nx-slide-in-right {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes nx-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes nx-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes nx-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes nx-gradient-shift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.nx-animate-fade-up {
+  animation: nx-fade-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nx-animate-fade-in {
+  animation: nx-fade-in 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nx-animate-drawer {
+  animation: nx-slide-in-right 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nx-animate-toast {
+  animation: nx-toast-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.nx-animate-pop {
+  animation: nx-pop 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nx-animate-float {
+  animation: nx-float 5.5s ease-in-out infinite;
+}
+
+.nx-aurora-bar {
+  background: linear-gradient(90deg, #536DFF 0%, #7657FF 45%, #16A6B8 100%);
+  background-size: 180% 180%;
+  animation: nx-gradient-shift 10s ease infinite;
+}
+
+.nx-btn-gradient {
+  background: linear-gradient(135deg, #7657FF 0%, #536DFF 100%);
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, filter 0.2s ease;
+}
+.nx-btn-gradient:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -8px rgba(118, 87, 255, 0.55);
+  filter: brightness(1.04);
+}
+.nx-btn-gradient:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.nx-gradient-text {
+  background: linear-gradient(120deg, #536DFF 0%, #7657FF 52%, #0FA9B8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.nx-hero-surface {
+  background:
+    radial-gradient(640px circle at 12% 18%, rgba(118, 87, 255, 0.14), transparent 60%),
+    radial-gradient(560px circle at 88% 82%, rgba(66, 217, 232, 0.16), transparent 58%),
+    radial-gradient(460px circle at 60% 0%, rgba(255, 123, 114, 0.09), transparent 55%),
+    #FFFFFF;
+}
+
+.nx-newsletter-surface {
+  background:
+    radial-gradient(360px circle at 92% 10%, rgba(66, 217, 232, 0.28), transparent 60%),
+    radial-gradient(340px circle at 8% 92%, rgba(118, 87, 255, 0.38), transparent 62%),
+    #101426;
+}
+
+.nx-card-hover {
+  transition:
+    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.2s ease;
+}
+.nx-card-hover:hover {
+  transform: translateY(-4px);
+  border-color: rgba(118, 87, 255, 0.32);
+  box-shadow: 0 16px 32px -16px rgba(16, 20, 38, 0.16), 0 4px 12px -4px rgba(118, 87, 255, 0.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-animate-fade-up,
+  .nx-animate-fade-in,
+  .nx-animate-drawer,
+  .nx-animate-toast,
+  .nx-animate-pop,
+  .nx-animate-float,
+  .nx-aurora-bar {
+    animation: none !important;
+  }
+  .nx-card-hover:hover,
+  .nx-btn-gradient:hover {
+    transform: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
