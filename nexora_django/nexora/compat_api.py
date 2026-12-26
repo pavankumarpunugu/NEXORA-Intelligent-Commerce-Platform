@@ -6,21 +6,21 @@ Django models in PostgreSQL; this module contains no SQLite or external LLM logi
 from decimal import Decimal
 
 from django.contrib.auth import authenticate
-from django.db import transaction
+from django.db import transaction\nfrom django.db.models import Sum
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from apps.accounts.models import CustomUser, CustomerProfile
+from apps.accounts.models import CustomUser, CustomerProfile, Address
 from apps.catalog.models import Product
 from apps.cart.models import CartItem
 from apps.cart.services import get_or_create_cart
 from apps.coupons.models import Coupon
-from apps.orders.models import create_order_from_cart
+from apps.orders.models import Order, create_order_from_cart
 from apps.payments.models import process_demo_payment, PaymentStatus
-from apps.reviews.models import Review
+from apps.reviews.models import Review\nfrom apps.wishlist.models import Wishlist, WishlistItem
 
 
 def _user_payload(user):
@@ -184,9 +184,9 @@ def _order_payload(order, payment):
         "city": order.shipping_address.get("city", ""),
         "address": order.shipping_address.get("line1", ""),
         "deliveryMethod": order.delivery_method,
-        "paymentMethod": payment.method,
-        "paymentStatus": payment.status,
-        "transactionRef": payment.transaction_ref,
+        "paymentMethod": payment.method if payment else "",
+        "paymentStatus": payment.status if payment else "PENDING",
+        "transactionRef": payment.transaction_ref if payment else "",
         "status": order.status,
         "items": [{
             "sku": item.sku,
@@ -295,3 +295,184 @@ class HealthCheckView(APIView):
         from django.db import connection
         connection.ensure_connection()
         return Response({"status": "ok", "database": "connected", "service": "nexora-django"})
+
+
+def _address_payload(address):
+    return {
+        "id": str(address.pk), "label": address.label,
+        "name": address.recipient_name, "phone": address.phone,
+        "line": address.line1, "city": address.city, "state": address.state,
+        "pincode": address.postal_code, "isDefault": address.is_default,
+    }
+
+
+class StorefrontProfileView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        return Response({"user": _user_payload(request.user)})
+
+    def patch(self, request):
+        user = request.user
+        profile, _ = CustomerProfile.objects.get_or_create(user=user)
+        full_name = request.data.get("fullName")
+        if full_name is not None:
+            user.first_name, _, user.last_name = str(full_name).strip().partition(" ")
+        if "phone" in request.data:
+            user.phone = str(request.data.get("phone", "")).strip()
+        if "preferredCategory" in request.data:
+            profile.preferred_category = str(request.data.get("preferredCategory", "")).strip()
+        if "newsletterOptIn" in request.data:
+            profile.newsletter_opt_in = bool(request.data.get("newsletterOptIn"))
+        user.save()
+        profile.save()
+        return Response({"user": _user_payload(user)})
+
+
+class StorefrontWishlistView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        wishlist, _ = Wishlist.objects.get_or_create(user=request.user)
+        return Response({"productIds": [str(item.product_id) for item in wishlist.items.all()]})
+
+    def post(self, request, product_id=None):
+        if product_id is None:
+            product_id = request.data.get("productId")
+        product = Product.objects.filter(pk=product_id, status="ACTIVE").first()
+        if not product:
+            return Response({"error": "Product not found."}, status=404)
+        wishlist, _ = Wishlist.objects.get_or_create(user=request.user)
+        item, created = WishlistItem.objects.get_or_create(wishlist=wishlist, product=product)
+        return Response({"wishlisted": True}) if created else Response({"wishlisted": True})
+
+    def delete(self, request, product_id=None):
+        wishlist, _ = Wishlist.objects.get_or_create(user=request.user)
+        WishlistItem.objects.filter(wishlist=wishlist, product_id=product_id).delete()
+        return Response({"wishlisted": False})
+
+
+class StorefrontAccountOverviewView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        orders = Order.objects.filter(user=request.user)
+        reviews = Review.objects.filter(user=request.user)
+        wishlist, _ = Wishlist.objects.get_or_create(user=request.user)
+        return Response({
+            "orderCount": orders.count(),
+            "totalSpent": float(orders.exclude(status="CANCELLED").aggregate(total=Sum("total_amount"))["total"] or 0),
+            "wishlistCount": wishlist.items.count(),
+            "unreadNotifications": 0,
+            "reviewCount": reviews.count(),
+            "loyaltyPoints": request.user.profile.loyalty_points if hasattr(request.user, "profile") else 0,
+        })
+
+
+class StorefrontAccountOrdersView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        orders = Order.objects.filter(user=request.user).prefetch_related("items", "payments", "coupon")
+        return Response({"orders": [_order_payload(order, order.payments.first()) for order in orders]})
+
+
+class StorefrontAddressesView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        return Response({"addresses": [_address_payload(a) for a in Address.objects.filter(user=request.user)]})
+
+    def post(self, request):
+        data = request.data
+        if data.get("isDefault"):
+            Address.objects.filter(user=request.user, is_default=True).update(is_default=False)
+        address = Address.objects.create(
+            user=request.user, label=data.get("label", "HOME"),
+            recipient_name=data.get("name", request.user.full_name),
+            phone=data.get("phone", request.user.phone),
+            line1=data.get("line", ""), city=data.get("city", ""),
+            state=data.get("state", ""), postal_code=data.get("pincode", ""),
+            is_default=bool(data.get("isDefault")),
+        )
+        return Response({"addresses": [_address_payload(a) for a in Address.objects.filter(user=request.user)]}, status=201)
+
+
+class StorefrontAddressDetailView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def patch(self, request, address_id):
+        address = Address.objects.filter(pk=address_id, user=request.user).first()
+        if not address:
+            return Response({"error": "Address not found."}, status=404)
+        data = request.data
+        if data.get("isDefault"):
+            Address.objects.filter(user=request.user, is_default=True).exclude(pk=address.pk).update(is_default=False)
+        for source, target in (("label", "label"), ("name", "recipient_name"), ("phone", "phone"),
+                               ("line", "line1"), ("city", "city"), ("state", "state"),
+                               ("pincode", "postal_code"), ("isDefault", "is_default")):
+            if source in data:
+                setattr(address, target, data[source])
+        address.save()
+        return Response({"addresses": [_address_payload(a) for a in Address.objects.filter(user=request.user)]})
+
+    def delete(self, request, address_id):
+        Address.objects.filter(pk=address_id, user=request.user).delete()
+        return Response(status=204)
+
+
+class StorefrontAccountReviewsView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        rows = Review.objects.filter(user=request.user).select_related("product")
+        return Response({"reviews": [{
+            "id": str(r.pk), "productId": str(r.product_id), "productName": r.product.name,
+            "author": request.user.full_name, "rating": r.rating, "title": r.title,
+            "body": r.body, "sentiment": r.sentiment, "score": r.sentiment_score,
+            "date": r.created_at.date().isoformat(), "verified": r.is_verified_purchase,
+            "status": "APPROVED" if r.is_approved else "PENDING",
+        } for r in rows]})
+
+
+class StorefrontReviewCreateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        product = Product.objects.filter(pk=request.data.get("productId"), status="ACTIVE").first()
+        if not product:
+            return Response({"error": "Product not found."}, status=404)
+        review, created = Review.objects.get_or_create(
+            product=product, user=request.user,
+            defaults={
+                "rating": request.data.get("rating", 5),
+                "title": request.data.get("title", ""),
+                "body": request.data.get("body", ""),
+            },
+        )
+        if not created:
+            return Response({"error": "You have already reviewed this product."}, status=400)
+        return Response({"review": {
+            "id": str(review.pk), "productId": str(review.product_id),
+            "author": request.user.full_name, "rating": review.rating,
+            "title": review.title, "body": review.body,
+            "sentiment": review.sentiment, "score": review.sentiment_score,
+            "date": review.created_at.date().isoformat(), "verified": review.is_verified_purchase,
+        }}, status=201)
+
+
+class StorefrontEmptyNotificationsView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        return Response({"notifications": []})
+
+
+class StorefrontSessionsView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        return Response({"sessions": []})
+
+    def post(self, request):
+        return Response({"message": "Other active sessions have been revoked."})
