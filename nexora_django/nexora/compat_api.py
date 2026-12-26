@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from django.contrib.auth import authenticate
 from django.db import transaction
-from django.db.models import Sum, Count, Avg
+from django.db.models import Sum, Count, Avg, F
 from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.response import Response
@@ -557,7 +557,7 @@ class StorefrontAdminOverviewView(APIView):
         customers = CustomUser.objects.filter(role="CUSTOMER")
         products = Product.objects.all()
         pending_count = Order.objects.filter(status__in=["PENDING", "CONFIRMED", "PROCESSING", "PACKED"]).count()
-        low_stock = products.filter(stock__lte=models.F("low_stock_threshold"), stock__gt=0).count()
+        low_stock = products.filter(stock__lte=F("low_stock_threshold"), stock__gt=0).count()
         average = current_orders.aggregate(value=Avg("total_amount"))["value"] or Decimal("0")
 
         def delta(current, previous):
