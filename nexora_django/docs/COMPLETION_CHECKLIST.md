@@ -7,7 +7,7 @@
 - [x] Server-side Decimal financial calculation engine (GST 18%, shipping tiers, coupons, idempotency)
 - [x] Demo payment gateway (`is_demo=True`, Card/UPI/Net Banking/Wallet, never stores card credentials)
 - [x] Real Scikit-learn/Pandas/NumPy AI/ML modules (TF-IDF cosine similarity, K-Means RFM, Ridge forecasting, sentiment)
-- [x] Optional server-side Gemini assistant service grounded on live ORM catalog
+- [x] Deterministic catalog-grounded shopping assistant (no external LLM API or key)
 - [x] Repeatable `seed_nexora` command (42 products, 8 categories, coupons, 90 historical demo orders, reviews)
 - [x] `scripts/fetch_product_images.py` + 42-SKU `docs/IMAGE_MANIFEST.csv`
 - [x] `pytest-django` test suite (`tests/test_nexora_core.py`)
