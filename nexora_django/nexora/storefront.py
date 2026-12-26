@@ -26,7 +26,7 @@ def storefront_app(request, *args, **kwargs):
             # Development fallback before collectstatic has generated a manifest.
             return f"{settings.STATIC_URL}frontend/{relative_path}"
 
-    html = re.sub(r"/static/frontend/([^\\"'\\s>]+)", resolve_asset, html)
+    html = re.sub(r'/static/frontend/([^" ]+)', resolve_asset, html)
     response = HttpResponse(html, content_type="text/html; charset=utf-8")
     response["Cache-Control"] = "no-cache"
     return response
