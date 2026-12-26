@@ -257,3 +257,31 @@ class StorefrontOrderCreateView(APIView):
         except (ValueError, TypeError) as exc:
             return Response({"error": str(exc)}, status=400)
         return Response({"order": _order_payload(order, payment)}, status=status.HTTP_201_CREATED)
+
+
+class StorefrontAdminSetupView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    @transaction.atomic
+    def post(self, request):
+        from django.contrib.auth.password_validation import validate_password
+        from django.core.exceptions import ValidationError
+
+        if CustomUser.objects.select_for_update().filter(role__in=["ADMIN", "SUPER_ADMIN"]).exists():
+            return Response({"error": "Administrator setup has already been completed."}, status=403)
+        full_name = str(request.data.get("fullName", "")).strip()
+        email = str(request.data.get("email", "")).strip().lower()
+        password = str(request.data.get("password", ""))
+        if not full_name or not email or not password:
+            return Response({"error": "Name, email and password are required."}, status=400)
+        try:
+            validate_password(password)
+        except ValidationError as exc:
+            return Response({"error": " ".join(exc.messages)}, status=400)
+        first, _, last = full_name.partition(" ")
+        user = CustomUser.objects.create_superuser(
+            email=email, password=password, first_name=first, last_name=last,
+            role="SUPER_ADMIN",
+        )
+        CustomerProfile.objects.get_or_create(user=user)
+        return _auth_response(user, status.HTTP_201_CREATED)
