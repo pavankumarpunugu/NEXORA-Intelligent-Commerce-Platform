@@ -4,7 +4,7 @@ import re
 
 from django.conf import settings
 from django.contrib.staticfiles.storage import staticfiles_storage
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseRedirect
 
 
 def storefront_app(request, *args, **kwargs):
@@ -30,3 +30,12 @@ def storefront_app(request, *args, **kwargs):
     response = HttpResponse(html, content_type="text/html; charset=utf-8")
     response["Cache-Control"] = "no-cache"
     return response
+
+
+def frontend_asset_redirect(request, asset_path):
+    """Preserve the storefront's existing root-relative /src/assets URLs."""
+    try:
+        asset_url = staticfiles_storage.url(f"frontend/src/assets/{asset_path}")
+    except ValueError:
+        asset_url = f"{settings.STATIC_URL}frontend/src/assets/{asset_path}"
+    return HttpResponseRedirect(asset_url)
