@@ -66,7 +66,7 @@ Set `VITE_API_BASE_URL` for the frontend when the API runs on a different origin
 
 - Keep `DJANGO_SECRET_KEY` and `DATABASE_URL` in Render environment variables; never commit secrets.
 - Configure `CORS_ALLOWED_ORIGINS` with the exact deployed storefront origin.
-- Commit Django migrations before production releases; run `migrate` during deployment.
+- The current bootstrap deploy generates the initial Django migrations before running `migrate`; after the first migration set is reviewed and committed, remove `makemigrations` from the production build command.
 - Keep demo payment mode enabled unless a separately audited real payment integration is intentionally introduced.
 - CI checks the TypeScript build and Django checks/tests on pull requests.
 
