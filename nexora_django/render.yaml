@@ -18,8 +18,6 @@ services:
         sync: false
       - key: CSRF_TRUSTED_ORIGINS
         sync: false
-      - key: GEMINI_API_KEY
-        sync: false
       - key: NEXORA_DEMO_ADMIN_EMAIL
         sync: false
       - key: NEXORA_DEMO_ADMIN_PASSWORD

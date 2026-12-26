@@ -187,7 +187,6 @@ FREE_SHIPPING_THRESHOLD = Decimal(os.environ.get("FREE_SHIPPING_THRESHOLD", "299
 STANDARD_SHIPPING_FEE = Decimal(os.environ.get("STANDARD_SHIPPING_FEE", "149.00"))
 EXPRESS_SHIPPING_FEE = Decimal(os.environ.get("EXPRESS_SHIPPING_FEE", "349.00"))
 DEMO_PAYMENT_MODE = os.environ.get("DEMO_PAYMENT_MODE", "True").lower() in ("1", "true", "yes")
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
 
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "noreply@nexora.example")

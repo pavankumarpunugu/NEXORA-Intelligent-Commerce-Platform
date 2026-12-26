@@ -176,7 +176,7 @@ export function AdminAIPanel({ products }: { products: { id: string; sku: string
       <div className="rounded-xl border border-white/10 bg-[#171B30] p-6 space-y-4">
         <div>
           <h3 className="text-sm font-semibold text-white">AI Shopping Assistant (Live Inventory-Grounded)</h3>
-          <p className="text-xs text-slate-400">Queries live store inventory & pricing. Uses Gemini server-side when GEMINI_API_KEY is configured, otherwise deterministic catalog matching.</p>
+          <p className="text-xs text-slate-400">Uses deterministic matching against live store inventory and pricing. No external LLM API or key is used.</p>
         </div>
         <form onSubmit={handleAsk} className="flex gap-2">
           <input

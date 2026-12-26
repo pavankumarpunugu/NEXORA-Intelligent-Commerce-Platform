@@ -1,5 +1,3 @@
-import { GoogleGenAI } from '@google/genai';
-
 export interface MLProductRow {
   id: string;
   sku: string;
@@ -247,7 +245,7 @@ export function computeSalesForecast(dailyPoints: { day: string; revenue: number
 export async function runShoppingAssistant(
   question: string,
   inventory: MLProductRow[],
-): Promise<{ reply: string; matchedProducts: MLProductRow[]; source: 'gemini' | 'catalog_search' }> {
+): Promise<{ reply: string; matchedProducts: MLProductRow[]; source: 'catalog_search' }> {
   const tokens = tokenize(question);
   const scored = inventory
     .map((p) => {
@@ -271,27 +269,6 @@ export async function runShoppingAssistant(
     .map((x) => x.p);
 
   const shortlist = scored.length > 0 ? scored : inventory.slice(0, 5);
-  const catalogContext = shortlist
-    .map((p) => `- ${p.name} (${p.brand}, ${p.categoryLabel}, SKU ${p.sku}) — INR ${p.price}, Stock: ${p.stock}`)
-    .join('\n');
-
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (apiKey && apiKey !== 'MY_GEMINI_API_KEY') {
-    try {
-      const ai = new GoogleGenAI({ apiKey });
-      const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: `You are the NEXORA Shopping Assistant. Answer concisely in 2-4 sentences using ONLY the live database inventory below. Do not invent products, prices, or stock levels.\n\nLive Inventory:\n${catalogContext}\n\nUser Question: ${question}`,
-      });
-      const text = response.text?.trim();
-      if (text) {
-        return { reply: text, matchedProducts: shortlist, source: 'gemini' };
-      }
-    } catch {
-      // Fallback transparently to deterministic live inventory match
-    }
-  }
-
   if (scored.length === 0) {
     return {
       reply: `I checked our live inventory (${inventory.length} active products) and didn't find an exact match for "${question}". Here are popular in-stock items you might explore.`,
