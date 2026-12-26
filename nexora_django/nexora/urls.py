@@ -5,9 +5,10 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import TemplateView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
-from .compat_api import CatalogBootstrapView, SetupStatusView, StorefrontLoginView, StorefrontRegisterView, StorefrontOrderCreateView, StorefrontAdminSetupView
+from .compat_api import CatalogBootstrapView, SetupStatusView, StorefrontLoginView, StorefrontRegisterView, StorefrontOrderCreateView, StorefrontAdminSetupView, HealthCheckView
 
 urlpatterns = [
+    path("healthz/", HealthCheckView.as_view(), name="health-check"),
     path("django-admin/", admin.site.urls),
     # OpenAPI schema & docs
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
