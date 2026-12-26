@@ -140,6 +140,7 @@ export function AdminDashboard({ currentUser, products, onCatalogMutated, showTo
                 Role-protected store management · Simulated demo payments only (no real money received).
               </p>
             </div>
+            <a href={(import.meta as any).env?.VITE_API_BASE_URL ? (import.meta as any).env.VITE_API_BASE_URL + "/django-admin/" : "/django-admin/"} target="_blank" rel="noreferrer" className="rounded-lg border border-white/15 px-3 py-1.5 text-xs text-slate-300 hover:bg-white/5">Full database admin ↗</a>
             {section === 'overview' && (
               <select value={days} onChange={(e) => setDays(Number(e.target.value))} className="rounded-lg border border-white/15 bg-[#171B30] px-3 py-1.5 text-xs text-white">
                 <option value={7}>Last 7 Days</option>
