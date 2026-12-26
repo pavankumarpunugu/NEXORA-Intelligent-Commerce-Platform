@@ -236,20 +236,41 @@ class StorefrontOrderCreateView(APIView):
 
     @transaction.atomic
     def post(self, request):
-        items = request.data.get("items") or []
-        if not items:
+        from django.core.validators import validate_email
+        from django.core.exceptions import ValidationError
+
+        rows = request.data.get("items") or []
+        if not isinstance(rows, list) or not rows:
             return Response({"error": "Your cart is empty."}, status=400)
-        cart = get_or_create_cart(request)
-        cart.items.all().delete()
-        for row in items:
-            product = Product.objects.filter(pk=row.get("productId"), status="ACTIVE").first()
-            if not product:
-                return Response({"error": "A product in your cart is no longer available."}, status=400)
-            variant = product.variants.filter(pk=row.get("variantId"), is_active=True).first() if row.get("variantId") else None
-            quantity = int(row.get("quantity", 1))
-            if quantity < 1:
-                return Response({"error": "Invalid item quantity."}, status=400)
-            CartItem.objects.create(cart=cart, product=product, variant=variant, quantity=quantity)
+        prepared = []
+        try:
+            for row in rows:
+                product = Product.objects.filter(pk=row.get("productId"), status="ACTIVE").first()
+                if not product:
+                    return Response({"error": "A product in your cart is no longer available."}, status=400)
+                variant_id = row.get("variantId")
+                variant = product.variants.filter(pk=variant_id, is_active=True).first() if variant_id else None
+                if variant_id and variant is None:
+                    return Response({"error": "A selected product variant is no longer available."}, status=400)
+                quantity = int(row.get("quantity", 1))
+                if quantity < 1:
+                    return Response({"error": "Invalid item quantity."}, status=400)
+                prepared.append((product, variant, quantity))
+        except (TypeError, ValueError):
+            return Response({"error": "Invalid cart item data."}, status=400)
+
+        customer = {
+            "name": str(request.data.get("customerName", "")).strip(),
+            "email": str(request.data.get("customerEmail", "")).strip().lower(),
+            "phone": str(request.data.get("customerPhone", "")).strip(),
+        }
+        if not all(customer.values()):
+            return Response({"error": "Name, email and phone are required for delivery."}, status=400)
+        try:
+            validate_email(customer["email"])
+        except ValidationError:
+            return Response({"error": "Enter a valid email address."}, status=400)
+
         address = {
             "line1": str(request.data.get("address", "")).strip(),
             "city": str(request.data.get("city", "")).strip(),
@@ -259,30 +280,28 @@ class StorefrontOrderCreateView(APIView):
         }
         if not address["line1"] or not address["city"] or not address["postal_code"]:
             return Response({"error": "A complete delivery address is required."}, status=400)
+        delivery_method = request.data.get("deliveryMethod", "STANDARD")
+        if delivery_method not in ("STANDARD", "EXPRESS"):
+            return Response({"error": "Unsupported delivery method."}, status=400)
+
         try:
-            order = create_order_from_cart(
-                cart=cart,
-                customer_info={
-                    "name": str(request.data.get("customerName", "")).strip(),
-                    "email": str(request.data.get("customerEmail", "")).strip().lower(),
-                    "phone": str(request.data.get("customerPhone", "")).strip(),
-                },
-                shipping_address=address,
-                delivery_method=request.data.get("deliveryMethod", "STANDARD"),
-                coupon_code=request.data.get("couponCode", ""),
-                idempotency_key=request.headers.get("Idempotency-Key"),
-                user=request.user,
-            )
-            outcome = request.data.get("simulatedOutcome", PaymentStatus.SUCCESS)
-            payment = process_demo_payment(
-                order,
-                request.data.get("paymentMethod", "UPI"),
-                outcome,
-            )
+            with transaction.atomic():
+                cart = get_or_create_cart(request)
+                cart.items.all().delete()
+                for product, variant, quantity in prepared:
+                    CartItem.objects.create(cart=cart, product=product, variant=variant, quantity=quantity)
+                order = create_order_from_cart(
+                    cart=cart, customer_info=customer, shipping_address=address,
+                    delivery_method=delivery_method, coupon_code=request.data.get("couponCode", ""),
+                    idempotency_key=request.headers.get("Idempotency-Key"), user=request.user,
+                )
+                payment = process_demo_payment(
+                    order, request.data.get("paymentMethod", "UPI"),
+                    request.data.get("simulatedOutcome", PaymentStatus.SUCCESS),
+                )
         except (ValueError, TypeError) as exc:
             return Response({"error": str(exc)}, status=400)
         return Response({"order": _order_payload(order, payment)}, status=status.HTTP_201_CREATED)
-
 
 class StorefrontAdminSetupView(APIView):
     permission_classes = [permissions.AllowAny]
