@@ -32,11 +32,13 @@ def main() -> None:
     TOOLS_DIR.mkdir(parents=True, exist_ok=True)
     system_node = shutil.which("node")
     system_npm = shutil.which("npm")
-    system_node_major = 0
+    system_node_version = (0, 0)
     if system_node:
         version = subprocess.run([system_node, "--version"], check=True, capture_output=True, text=True).stdout.strip()
-        system_node_major = int(version.lstrip("v").split(".", 1)[0])
-    if system_node and system_npm and system_node_major >= 22:
+        parts = version.lstrip("v").split(".")
+        system_node_version = (int(parts[0]), int(parts[1]))
+    use_system_node = bool(system_node and system_npm and system_node_version >= (22, 12))
+    if use_system_node:
         node_binary = Path(system_node)
         npm_binary = Path(system_npm)
     else:
@@ -51,7 +53,7 @@ def main() -> None:
             archive_path.unlink(missing_ok=True)
 
     env = os.environ.copy()
-    if not (system_node and system_npm):
+    if not use_system_node:
         env["PATH"] = f"{NODE_DIR / 'bin'}{os.pathsep}{env.get('PATH', '')}"
     env["CI"] = "true"
 
