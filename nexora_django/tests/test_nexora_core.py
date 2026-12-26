@@ -139,3 +139,55 @@ def test_sentiment_classifier():
     neg_label, neg_score = classify_review_sentiment("Terrible, broken and disappointed.", 1)
     assert pos_label == "POSITIVE" and pos_score > 0
     assert neg_label == "NEGATIVE" and neg_score < 0
+
+
+def test_storefront_catalog_bootstrap_uses_database_products(sample_product):
+    from rest_framework.test import APIClient
+
+    response = APIClient().get("/api/catalog/bootstrap")
+    assert response.status_code == 200
+    assert any(item["sku"] == sample_product.sku for item in response.data["products"])
+
+
+def test_storefront_registration_and_authenticated_profile():
+    from rest_framework.test import APIClient
+
+    client = APIClient()
+    response = client.post("/api/auth/register", {
+        "fullName": "Nexora Buyer",
+        "email": "storefront-buyer@nexora.example",
+        "phone": "9876543210",
+        "password": "StorefrontStrongPass!2026",
+        "confirmPassword": "StorefrontStrongPass!2026",
+        "acceptTerms": True,
+    }, format="json")
+    assert response.status_code == 201
+    assert response.data["user"]["fullName"] == "Nexora Buyer"
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {response.data['token']}")
+    profile = client.get("/api/auth/profile")
+    assert profile.status_code == 200
+    assert profile.data["user"]["email"] == "storefront-buyer@nexora.example"
+
+
+def test_storefront_checkout_creates_order_and_demo_payment(sample_product):
+    from rest_framework.test import APIClient
+
+    response = APIClient().post("/api/orders", {
+        "customerName": "Guest Buyer",
+        "customerEmail": "guest@nexora.example",
+        "customerPhone": "9876543210",
+        "address": "12 Test Street",
+        "city": "Anantapur",
+        "pincode": "515001",
+        "deliveryMethod": "STANDARD",
+        "paymentMethod": "UPI",
+        "simulatedOutcome": "SUCCESS",
+        "items": [{"productId": sample_product.pk, "variantId": None, "quantity": 2}],
+    }, format="json")
+    assert response.status_code == 201
+    order_data = response.data["order"]
+    assert order_data["paymentStatus"] == "SUCCESS"
+    assert order_data["isDemo"] is True
+    assert order_data["total"] > 0
+    sample_product.refresh_from_db()
+    assert sample_product.stock == 3
