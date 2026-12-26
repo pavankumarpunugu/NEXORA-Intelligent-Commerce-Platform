@@ -46,21 +46,20 @@ def main() -> None:
 
     run([str(npm_binary), "install", "--no-package-lock", "--no-audit", "--no-fund"], cwd=REPO_ROOT, env=env)
     output = DJANGO_ROOT / "static" / "frontend"
-    if output.exists():
-        shutil.rmtree(output)
+    vite_output = REPO_ROOT / "dist"
+    if vite_output.exists():
+        shutil.rmtree(vite_output)
     run(
-        [
-            str(npm_binary), "run", "build", "--",
-            "--base=/static/frontend/",
-            "--outDir", str(output),
-            "--emptyOutDir",
-        ],
+        [str(npm_binary), "run", "build", "--", "--base=/static/frontend/"],
         cwd=REPO_ROOT,
         env=env,
     )
-    index_file = output / "index.html"
+    index_file = vite_output / "index.html"
     if not index_file.is_file():
-        raise RuntimeError("Vite build completed without producing static/frontend/index.html")
+        raise RuntimeError("Vite build completed without producing dist/index.html")
+    if output.exists():
+        shutil.rmtree(output)
+    shutil.copytree(vite_output, output)
     print(f"React storefront built into {output}", flush=True)
 
 
