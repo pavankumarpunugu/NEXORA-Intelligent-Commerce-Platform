@@ -11,6 +11,10 @@ from apps.cart.services import get_or_create_cart
 from apps.inventory.models import InsufficientStockError, release_reservations_for_order
 from .models import Order, OrderItem, OrderStatus, create_order_from_cart
 
+class OrderViewSet(viewsets.ReadOnlyModelViewSet):
+    throttle_scope = "checkout"
+    serializer_class = OrderSerializer
+
 
 class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:
