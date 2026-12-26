@@ -5,7 +5,14 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import TemplateView
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
-from .compat_api import CatalogBootstrapView, SetupStatusView, StorefrontLoginView, StorefrontRegisterView, StorefrontOrderCreateView, StorefrontAdminSetupView, HealthCheckView
+from .compat_api import (
+    CatalogBootstrapView, SetupStatusView, StorefrontLoginView, StorefrontRegisterView,
+    StorefrontOrderCreateView, StorefrontAdminSetupView, HealthCheckView,
+    StorefrontProfileView, StorefrontWishlistView, StorefrontAccountOverviewView,
+    StorefrontAccountOrdersView, StorefrontAddressesView, StorefrontAddressDetailView,
+    StorefrontAccountReviewsView, StorefrontReviewCreateView,
+    StorefrontEmptyNotificationsView, StorefrontSessionsView,
+)
 
 urlpatterns = [
     path("healthz/", HealthCheckView.as_view(), name="health-check"),
@@ -19,6 +26,18 @@ urlpatterns = [
     path("api/auth/login", StorefrontLoginView.as_view(), name="storefront-login"),
     path("api/auth/register", StorefrontRegisterView.as_view(), name="storefront-register"),
     path("api/auth/setup-admin", StorefrontAdminSetupView.as_view(), name="storefront-admin-setup"),
+    path("api/auth/profile", StorefrontProfileView.as_view(), name="storefront-profile"),
+    path("api/auth/sessions", StorefrontSessionsView.as_view(), name="storefront-sessions"),
+    path("api/auth/sessions/revoke-others", StorefrontSessionsView.as_view(), name="storefront-revoke-sessions"),
+    path("api/account/overview", StorefrontAccountOverviewView.as_view(), name="storefront-account-overview"),
+    path("api/account/orders", StorefrontAccountOrdersView.as_view(), name="storefront-account-orders"),
+    path("api/account/addresses", StorefrontAddressesView.as_view(), name="storefront-addresses"),
+    path("api/account/addresses/<int:address_id>", StorefrontAddressDetailView.as_view(), name="storefront-address-detail"),
+    path("api/account/wishlist", StorefrontWishlistView.as_view(), name="storefront-wishlist"),
+    path("api/account/wishlist/<int:product_id>", StorefrontWishlistView.as_view(), name="storefront-wishlist-item"),
+    path("api/account/reviews", StorefrontAccountReviewsView.as_view(), name="storefront-account-reviews"),
+    path("api/account/notifications", StorefrontEmptyNotificationsView.as_view(), name="storefront-notifications"),
+    path("api/reviews", StorefrontReviewCreateView.as_view(), name="storefront-review-create"),
     path("api/orders", StorefrontOrderCreateView.as_view(), name="storefront-order-create"),
     # REST API v1
     path("api/v1/auth/", include("apps.accounts.urls")),
