@@ -239,7 +239,8 @@ def _order_payload(order, payment):
 
 
 class StorefrontOrderCreateView(APIView):
-    permission_classes = [permissions.AllowAny]
+    # Orders must always belong to an authenticated customer account.
+    permission_classes = [permissions.IsAuthenticated]
 
     @transaction.atomic
     def post(self, request):
