@@ -187,7 +187,9 @@ export default function App() {
       const wl = await apiRequest<{ productIds: string[] }>('/api/account/wishlist');
       setWishlist((prev) => Array.from(new Set([...prev, ...wl.productIds])));
     } catch {}
-    if (intendedRoute === 'admin' && (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN')) {
+    if (intendedRoute === 'checkout') {
+      setRoute('checkout');
+    } else if (intendedRoute === 'admin' && (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN')) {
       setRoute('admin');
     } else if (intendedRoute === 'account') {
       setRoute('account');
@@ -286,6 +288,23 @@ export default function App() {
       return [...prev, { productId, variantId: vid, quantity }];
     });
     showToast(`Added ${p.name} to bag`);
+  };
+
+  const beginCheckout = (items: CartItem[]) => {
+    if (!items.length) {
+      showToast('Your bag is empty.');
+      return;
+    }
+    setCart(items);
+    if (!currentUser) {
+      setIntendedRoute('checkout');
+      setAuthNotice('Please sign in or create an account before placing your order.');
+      setRoute('login');
+      return;
+    }
+    setAuthNotice(null);
+    setRoute('checkout');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const updateCartQty = (productId: string, variantId: string, delta: number) => {
@@ -1001,7 +1020,12 @@ export default function App() {
             onToggleWishlist={toggleWishlist}
             onToggleCompare={toggleCompare}
             onAddToCart={(pid, vid, qty) => addToCart(pid, vid, qty)}
-            onBuyNow={(pid, vid, qty) => { addToCart(pid, vid, qty); setRoute('checkout'); }}
+            onBuyNow={(pid, vid, qty) => {
+              const product = products.find((item) => item.id === pid);
+              if (!product) return;
+              const variantId = vid || product.variants[0]?.id || 'std';
+              beginCheckout([{ productId: pid, variantId, quantity: Math.max(1, Math.min(qty, product.stock)) }]);
+            }}
             onSubmitReview={async (rev) => {
               if (!currentUser) {
                 setIntendedRoute('product');
@@ -1036,7 +1060,7 @@ export default function App() {
         )}
 
         {/* DEMO CHECKOUT (Server-authoritative SQLite transaction) */}
-        {route === 'checkout' && (
+        {route === 'checkout' && currentUser && (
           <CheckoutView
             currentUser={currentUser}
             items={cart}
@@ -1050,6 +1074,17 @@ export default function App() {
             }}
             onCancel={() => setRoute('catalog')}
             onViewOrders={() => navigateProtected('account')}
+          />
+        )}
+
+        {route === 'checkout' && !currentUser && (
+          <AuthView
+            mode="login"
+            needsAdminSetup={needsAdminSetup}
+            redirectNotice="Please sign in or create an account before placing your order."
+            onModeChange={(m) => setRoute(m)}
+            onAuthSuccess={handleAuthSuccess}
+            onAdminSetupComplete={(u, t) => { setNeedsAdminSetup(false); handleAuthSuccess(u, t); }}
           />
         )}
 
@@ -1185,7 +1220,7 @@ export default function App() {
         onSaveForLater={saveForLaterHandler}
         onMoveToCart={moveToCartHandler}
         onRemoveSaved={(pid, vid) => setSavedForLater((prev) => prev.filter((s) => !(s.productId === pid && s.variantId === vid)))}
-        onCheckout={() => { setCartOpen(false); setRoute('checkout'); }}
+        onCheckout={() => { setCartOpen(false); beginCheckout(cart); }}
       />
 
       <CompareModal
