@@ -2,10 +2,10 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
-from django.views.generic import TemplateView
+from django.urls import include, path, re_path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from . import admin_registry  # noqa: F401 - registers all commerce models
+from .storefront import storefront_app
 from .compat_api import (
     CatalogBootstrapView, SetupStatusView, StorefrontLoginView, StorefrontRegisterView,
     StorefrontOrderCreateView, StorefrontAdminSetupView, HealthCheckView,
@@ -64,12 +64,8 @@ urlpatterns = [
     path("api/v1/notifications/", include("apps.notifications.urls")),
     path("api/v1/support/", include("apps.support.urls")),
     path("api/v1/audit/", include("apps.audit.urls")),
-    # Server-rendered Bootstrap 5 pages
-    path("", TemplateView.as_view(template_name="storefront/home.html"), name="home"),
-    path("catalog/", TemplateView.as_view(template_name="storefront/catalog.html"), name="catalog"),
-    path("product/<slug:slug>/", TemplateView.as_view(template_name="storefront/product_detail.html"), name="product_detail"),
-    path("checkout/", TemplateView.as_view(template_name="storefront/checkout.html"), name="checkout"),
-    path("admin-dashboard/", TemplateView.as_view(template_name="admin/dashboard.html"), name="admin_dashboard"),
+    # React single-page application. Keep API/admin/health routes above this fallback.
+    re_path(r"^(?!api/|django-admin/|healthz/|static/).*", storefront_app, name="storefront-app"),
 ]
 
 if settings.DEBUG:
