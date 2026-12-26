@@ -639,3 +639,20 @@ class StorefrontAdminOverviewView(APIView):
                 "sku": p.sku, "name": p.name, "units": p.sold_count,
             } for p in best_sellers],
         })
+
+
+class StorefrontLogoutView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        return Response({"message": "Signed out."})
+
+
+class StorefrontReviewDeleteView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request, review_id):
+        deleted, _ = Review.objects.filter(pk=review_id, user=request.user).delete()
+        if not deleted:
+            return Response({"error": "Review not found."}, status=404)
+        return Response(status=204)
