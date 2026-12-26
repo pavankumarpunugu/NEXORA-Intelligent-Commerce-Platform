@@ -32,7 +32,11 @@ def main() -> None:
     TOOLS_DIR.mkdir(parents=True, exist_ok=True)
     system_node = shutil.which("node")
     system_npm = shutil.which("npm")
-    if system_node and system_npm:
+    system_node_major = 0
+    if system_node:
+        version = subprocess.run([system_node, "--version"], check=True, capture_output=True, text=True).stdout.strip()
+        system_node_major = int(version.lstrip("v").split(".", 1)[0])
+    if system_node and system_npm and system_node_major >= 22:
         node_binary = Path(system_node)
         npm_binary = Path(system_npm)
     else:
