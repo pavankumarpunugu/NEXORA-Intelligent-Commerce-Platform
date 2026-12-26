@@ -13,7 +13,8 @@ from .compat_api import (
     StorefrontAccountOrdersView, StorefrontAddressesView, StorefrontAddressDetailView,
     StorefrontAccountReviewsView, StorefrontReviewCreateView,
     StorefrontEmptyNotificationsView, StorefrontSessionsView, StorefrontChangePasswordView,
-    StorefrontOrderActionView, StorefrontAdminOverviewView,
+    StorefrontOrderActionView, StorefrontAdminOverviewView, StorefrontLogoutView,
+    StorefrontReviewDeleteView,
 )
 
 urlpatterns = [
@@ -26,6 +27,7 @@ urlpatterns = [
     path("api/catalog/bootstrap", CatalogBootstrapView.as_view(), name="storefront-catalog-bootstrap"),
     path("api/auth/setup-status", SetupStatusView.as_view(), name="storefront-setup-status"),
     path("api/auth/login", StorefrontLoginView.as_view(), name="storefront-login"),
+    path("api/auth/logout", StorefrontLogoutView.as_view(), name="storefront-logout"),
     path("api/auth/register", StorefrontRegisterView.as_view(), name="storefront-register"),
     path("api/auth/setup-admin", StorefrontAdminSetupView.as_view(), name="storefront-admin-setup"),
     path("api/auth/profile", StorefrontProfileView.as_view(), name="storefront-profile"),
@@ -42,6 +44,7 @@ urlpatterns = [
     path("api/account/reviews", StorefrontAccountReviewsView.as_view(), name="storefront-account-reviews"),
     path("api/account/notifications", StorefrontEmptyNotificationsView.as_view(), name="storefront-notifications"),
     path("api/reviews", StorefrontReviewCreateView.as_view(), name="storefront-review-create"),
+    path("api/account/reviews/<int:review_id>", StorefrontReviewDeleteView.as_view(), name="storefront-review-delete"),
     path("api/orders", StorefrontOrderCreateView.as_view(), name="storefront-order-create"),
     path("api/admin/overview", StorefrontAdminOverviewView.as_view(), name="storefront-admin-overview"),
     # REST API v1
