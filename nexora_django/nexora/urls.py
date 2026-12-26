@@ -1,0 +1,40 @@
+"""Root URL configuration for NEXORA."""
+from django.conf import settings
+from django.conf.urls.static import static
+from django.contrib import admin
+from django.urls import include, path
+from django.views.generic import TemplateView
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
+
+urlpatterns = [
+    path("django-admin/", admin.site.urls),
+    # OpenAPI schema & docs
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
+    # REST API v1
+    path("api/v1/auth/", include("apps.accounts.urls")),
+    path("api/v1/catalog/", include("apps.catalog.urls")),
+    path("api/v1/cart/", include("apps.cart.urls")),
+    path("api/v1/wishlist/", include("apps.wishlist.urls")),
+    path("api/v1/coupons/", include("apps.coupons.urls")),
+    path("api/v1/orders/", include("apps.orders.urls")),
+    path("api/v1/payments/", include("apps.payments.urls")),
+    path("api/v1/inventory/", include("apps.inventory.urls")),
+    path("api/v1/reviews/", include("apps.reviews.urls")),
+    path("api/v1/shipping/", include("apps.shipping.urls")),
+    path("api/v1/returns/", include("apps.returns.urls")),
+    path("api/v1/analytics/", include("apps.analytics.urls")),
+    path("api/v1/ai/", include("apps.recommendations.urls")),
+    path("api/v1/notifications/", include("apps.notifications.urls")),
+    path("api/v1/support/", include("apps.support.urls")),
+    path("api/v1/audit/", include("apps.audit.urls")),
+    # Server-rendered Bootstrap 5 pages
+    path("", TemplateView.as_view(template_name="storefront/home.html"), name="home"),
+    path("catalog/", TemplateView.as_view(template_name="storefront/catalog.html"), name="catalog"),
+    path("product/<slug:slug>/", TemplateView.as_view(template_name="storefront/product_detail.html"), name="product_detail"),
+    path("checkout/", TemplateView.as_view(template_name="storefront/checkout.html"), name="checkout"),
+    path("admin-dashboard/", TemplateView.as_view(template_name="admin/dashboard.html"), name="admin_dashboard"),
+]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

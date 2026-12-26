@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Demo Checkout — NEXORA{% endblock %}
+{% block content %}
+<section class="container py-5">
+  <div class="alert alert-warning fw-semibold">DEMO CHECKOUT — NO REAL MONEY WILL BE CHARGED.</div>
+  <h1 class="h2 fw-bold mb-3">Multi-Step Checkout</h1>
+  <p class="text-muted">Submits to <code>POST /api/v1/orders/checkout/</code> with idempotency key and server-side Decimal pricing, followed by <code>POST /api/v1/payments/demo/simulate/</code>.</p>
+</section>
+{% endblock %}

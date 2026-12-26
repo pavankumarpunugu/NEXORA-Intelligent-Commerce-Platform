@@ -1,0 +1,48 @@
+/* NEXORA Design Tokens & Editorial Stylesheet (Bootstrap 5 companion) */
+:root {
+  --nx-dark: #101426;
+  --nx-surface: #171B30;
+  --nx-violet: #7657FF;
+  --nx-indigo: #536DFF;
+  --nx-lavender: #EAE7FF;
+  --nx-cyan: #42D9E8;
+  --nx-coral: #FF7B72;
+  --nx-emerald: #20C997;
+  --nx-bg: #F8F9FC;
+  --nx-white: #FFFFFF;
+  --nx-text: #171A2B;
+  --nx-muted: #777E93;
+}
+
+body {
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  background-color: var(--nx-bg);
+  color: var(--nx-text);
+}
+
+.nx-admin-body {
+  background-color: var(--nx-dark);
+  color: #F4F6FB;
+}
+
+.nx-admin-surface {
+  background-color: var(--nx-surface);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.nx-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.nx-product-card {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+}
+
+.nx-product-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(16, 20, 38, 0.07);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-product-card { transition: none; }
+}

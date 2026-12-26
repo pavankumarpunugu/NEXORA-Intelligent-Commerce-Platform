@@ -1,0 +1,6 @@
+{
+  "name": "NEXORA — Intelligent Commerce Platform",
+  "description": "Portable Python/Django/DRF/PostgreSQL & Scikit-learn intelligent e-commerce architecture with interactive storefront, Midnight Navy admin analytics, demo checkout, and blueprint explorer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

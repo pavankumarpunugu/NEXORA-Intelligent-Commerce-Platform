@@ -1,0 +1,43 @@
+sku,product_name,brand,folder,filename,source,attribution,license,status
+NXR-PHN-001,iPhone 16 Pro Titanium 256GB,Apple,electronics,nxr-phn-001.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-PHN-002,Galaxy S25 Ultra 512GB,Samsung,electronics,nxr-phn-002.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-PHN-003,Pixel 9 Pro 256GB,Google,electronics,nxr-phn-003.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-PHN-004,OnePlus 13 256GB,OnePlus,electronics,nxr-phn-004.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-PHN-005,Xiaomi 15 Ultra 512GB,Xiaomi,electronics,nxr-phn-005.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-LAP-001,MacBook Pro 14 M4 Pro,Apple,electronics,nxr-lap-001.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-LAP-002,Dell XPS 15 OLED,Dell,electronics,nxr-lap-002.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-LAP-003,ThinkPad X1 Carbon Gen 12,Lenovo,electronics,nxr-lap-003.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-LAP-004,ROG Zephyrus G16,ASUS,electronics,nxr-lap-004.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-LAP-005,MacBook Air 13 M3,Apple,electronics,nxr-lap-005.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-AUD-001,WH-1000XM5 Wireless Headphones,Sony,electronics,nxr-aud-001.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-AUD-002,QuietComfort Ultra Headphones,Bose,electronics,nxr-aud-002.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-AUD-003,AirPods Pro 2 USB-C,Apple,electronics,nxr-aud-003.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-AUD-004,Momentum 4 Wireless,Sennheiser,electronics,nxr-aud-004.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-AUD-005,Era 300 Spatial Speaker,Sonos,electronics,nxr-aud-005.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-AUD-006,Stanmore III Bluetooth Speaker,Marshall,electronics,nxr-aud-006.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-WRB-001,Apple Watch Series 10 46mm,Apple,electronics,nxr-wrb-001.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-WRB-002,Galaxy Watch Ultra 47mm,Samsung,electronics,nxr-wrb-002.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-WRB-003,Garmin Fenix 8 Solar,Garmin,sports,nxr-wrb-003.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-WRB-004,Whoop 4.0 Performance Band,Whoop,sports,nxr-wrb-004.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-FTW-001,Pegasus 41 Road Runner,Nike,footwear,nxr-ftw-001.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-FTW-002,Ultraboost Light 24,Adidas,footwear,nxr-ftw-002.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-FTW-003,990v6 Made in USA,New Balance,footwear,nxr-ftw-003.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-FTW-004,Gel-Kayano 31 Stability,ASICS,footwear,nxr-ftw-004.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-FTW-005,Classic Leather Minimal Sneaker,Veja,footwear,nxr-ftw-005.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-FSH-001,Merino Tailored Overshirt,Uniqlo,fashion,nxr-fsh-001.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-FSH-002,Technical Shell Parka,Arc'teryx,fashion,nxr-fsh-002.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-FSH-003,Structured Silk Midi Dress,COS,fashion,nxr-fsh-003.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-FSH-004,Double-Breasted Wool Coat,Mango,fashion,nxr-fsh-004.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-FSH-005,Travel Pack 35L Cordura,Aer,fashion,nxr-fsh-005.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-FSH-006,Full-Grain Weekender Duffel,Bellroy,fashion,nxr-fsh-006.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-HOM-001,Architectural LED Desk Lamp,BenQ,home,nxr-hom-001.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-HOM-002,Sculptural Oak Lounge Chair,Muuto,home,nxr-hom-002.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-HOM-003,Acoustic Felt Desk Mat Large,Orbitkey,home,nxr-hom-003.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-HOM-004,Matte Ceramic Pour-Over Set,Fellow,home,nxr-hom-004.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-HOM-005,Smart Air Purifier Core 400S,Dyson,home,nxr-hom-005.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-BTY-001,Niacinamide Barrier Serum 30ml,The Ordinary,beauty,nxr-bty-001.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-BTY-002,Botanical Vitamin C Drops,Aesop,beauty,nxr-bty-002.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-BTY-003,Ceramide Hydra Cream 50ml,CeraVe,beauty,nxr-bty-003.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-BTY-004,Mineral Matte SPF 50 Fluid,La Roche-Posay,beauty,nxr-bty-004.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-SPT-001,Grip-Pro Natural Rubber Yoga Mat,Lululemon,sports,nxr-spt-001.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download
+NXR-SPT-002,Insulated Titanium Flask 750ml,Hydro Flask,sports,nxr-spt-002.jpg,pending_external_fetch,,Pexels/Unsplash required,pending_download

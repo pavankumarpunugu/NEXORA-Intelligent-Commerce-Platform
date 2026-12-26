@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: nexora-commerce
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput && python manage.py seed_nexora
+    startCommand: gunicorn nexora.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 60
+    envVars:
+      - key: DJANGO_SETTINGS_MODULE
+        value: nexora.settings.prod
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: NEXORA_DEMO_ADMIN_EMAIL
+        sync: false
+      - key: NEXORA_DEMO_ADMIN_PASSWORD
+        sync: false
+      - key: DEMO_PAYMENT_MODE
+        value: "True"
+      - key: WEB_CONCURRENCY
+        value: "2"
+
