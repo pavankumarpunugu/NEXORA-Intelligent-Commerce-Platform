@@ -30,18 +30,25 @@ def run(command: list[str], *, cwd: Path, env: dict[str, str]) -> None:
 
 def main() -> None:
     TOOLS_DIR.mkdir(parents=True, exist_ok=True)
-    node_binary = NODE_DIR / "bin" / "node"
-    npm_binary = NODE_DIR / "bin" / "npm"
-    if not node_binary.exists():
-        archive_path = TOOLS_DIR / NODE_ARCHIVE
-        print(f"Downloading pinned Node.js {NODE_VERSION}", flush=True)
-        urllib.request.urlretrieve(NODE_URL, archive_path)
-        with tarfile.open(archive_path, "r:xz") as archive:
-            archive.extractall(TOOLS_DIR, filter="data")
-        archive_path.unlink(missing_ok=True)
+    system_node = shutil.which("node")
+    system_npm = shutil.which("npm")
+    if system_node and system_npm:
+        node_binary = Path(system_node)
+        npm_binary = Path(system_npm)
+    else:
+        node_binary = NODE_DIR / "bin" / "node"
+        npm_binary = NODE_DIR / "bin" / "npm"
+        if not node_binary.exists():
+            archive_path = TOOLS_DIR / NODE_ARCHIVE
+            print(f"Downloading pinned Node.js {NODE_VERSION}", flush=True)
+            urllib.request.urlretrieve(NODE_URL, archive_path)
+            with tarfile.open(archive_path, "r:xz") as archive:
+                archive.extractall(TOOLS_DIR, filter="data")
+            archive_path.unlink(missing_ok=True)
 
     env = os.environ.copy()
-    env["PATH"] = f"{NODE_DIR / 'bin'}{os.pathsep}{env.get('PATH', '')}"
+    if not (system_node and system_npm):
+        env["PATH"] = f"{NODE_DIR / 'bin'}{os.pathsep}{env.get('PATH', '')}"
     env["CI"] = "true"
 
     run([str(npm_binary), "install", "--no-package-lock", "--no-audit", "--no-fund"], cwd=REPO_ROOT, env=env)
