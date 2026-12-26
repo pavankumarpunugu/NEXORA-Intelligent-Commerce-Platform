@@ -1,0 +1,259 @@
+"""Compatibility API for the existing NEXORA React storefront.
+
+The React UI talks only to these Django endpoints. Commerce state is persisted by
+Django models in PostgreSQL; this module contains no SQLite or external LLM logic.
+"""
+from decimal import Decimal
+
+from django.contrib.auth import authenticate
+from django.db import transaction
+from django.utils import timezone
+from rest_framework import permissions, status
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from apps.accounts.models import CustomUser, CustomerProfile
+from apps.catalog.models import Product
+from apps.cart.models import CartItem
+from apps.cart.services import get_or_create_cart
+from apps.coupons.models import Coupon
+from apps.orders.models import create_order_from_cart
+from apps.payments.models import process_demo_payment, PaymentStatus
+from apps.reviews.models import Review
+
+
+def _user_payload(user):
+    profile, _ = CustomerProfile.objects.get_or_create(user=user)
+    return {
+        "id": str(user.pk),
+        "email": user.email,
+        "fullName": user.full_name,
+        "phone": user.phone or "",
+        "role": user.role,
+        "isActive": user.is_active,
+        "isEmailVerified": user.is_email_verified,
+        "preferredCategory": profile.preferred_category,
+        "newsletterOptIn": profile.newsletter_opt_in,
+        "loyaltyPoints": profile.loyalty_points,
+        "permissions": [],
+        "createdAt": user.date_joined.isoformat(),
+    }
+
+
+def _auth_response(user, http_status=status.HTTP_200_OK):
+    refresh = RefreshToken.for_user(user)
+    return Response({
+        "user": _user_payload(user),
+        "token": str(refresh.access_token),
+        "refresh": str(refresh),
+    }, status=http_status)
+
+
+def _product_payload(product):
+    image = next((item for item in product.images.all() if item.is_primary), None)
+    if image is None:
+        image = next(iter(product.images.all()), None)
+    return {
+        "id": str(product.pk),
+        "sku": product.sku,
+        "name": product.name,
+        "brand": product.brand.name,
+        "category": product.category.slug,
+        "categoryLabel": product.category.name,
+        "price": float(product.price),
+        "originalPrice": float(product.original_price),
+        "stock": product.stock,
+        "rating": float(product.rating_avg),
+        "ratingCount": product.rating_count,
+        "soldCount": product.sold_count,
+        "isFeatured": product.is_featured,
+        "isTrending": product.is_trending,
+        "isBestseller": product.is_bestseller,
+        "isNewArrival": product.is_new_arrival,
+        "shortDescription": product.short_description,
+        "description": product.description,
+        "tags": product.tags or [],
+        "specs": {attribute.name: attribute.value for attribute in product.attributes.all()},
+        "variants": [{
+            "id": str(variant.pk),
+            "label": variant.label,
+            "priceDelta": float(variant.price_delta),
+            "stock": variant.stock,
+        } for variant in product.variants.filter(is_active=True)],
+        "imageUrl": image.image_path if image else "",
+    }
+
+
+class CatalogBootstrapView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        products = Product.objects.filter(status="ACTIVE").select_related(
+            "category", "brand"
+        ).prefetch_related("images", "variants", "attributes")
+        coupons = Coupon.objects.filter(is_active=True)
+        reviews = Review.objects.filter(is_approved=True).select_related("user")
+        return Response({
+            "products": [_product_payload(product) for product in products],
+            "coupons": [{
+                "code": item.code,
+                "type": "PERCENT" if item.discount_type == "PERCENT" else "FIXED",
+                "value": float(item.value),
+                "maxDiscount": float(item.max_discount) if item.max_discount else None,
+                "minOrder": float(item.min_order_amount),
+                "description": item.description,
+                "active": item.is_active,
+            } for item in coupons],
+            "reviews": [{
+                "id": str(item.pk),
+                "productId": str(item.product_id),
+                "author": item.user.full_name,
+                "rating": item.rating,
+                "title": item.title,
+                "body": item.body,
+                "sentiment": item.sentiment,
+                "score": float(item.sentiment_score or 0),
+                "date": item.created_at.date().isoformat(),
+                "verified": item.is_verified_purchase,
+            } for item in reviews],
+            "questions": [],
+        })
+
+
+class SetupStatusView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        configured = CustomUser.objects.filter(role__in=["ADMIN", "SUPER_ADMIN"]).exists()
+        return Response({"needsAdminSetup": not configured})
+
+
+class StorefrontLoginView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        email = str(request.data.get("email", "")).strip().lower()
+        user = authenticate(request, username=email, password=request.data.get("password", ""))
+        if not user:
+            return Response({"error": "Invalid email or password."}, status=status.HTTP_401_UNAUTHORIZED)
+        if not user.is_active:
+            return Response({"error": "This account is disabled."}, status=status.HTTP_403_FORBIDDEN)
+        return _auth_response(user)
+
+
+class StorefrontRegisterView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        from django.contrib.auth.password_validation import validate_password
+        from django.core.exceptions import ValidationError
+
+        email = str(request.data.get("email", "")).strip().lower()
+        full_name = str(request.data.get("fullName", "")).strip()
+        password = str(request.data.get("password", ""))
+        confirm = str(request.data.get("confirmPassword", ""))
+        phone = str(request.data.get("phone", "")).strip()
+        if not request.data.get("acceptTerms"):
+            return Response({"error": "Please accept the terms and conditions."}, status=400)
+        if not full_name or not email or not password:
+            return Response({"error": "Name, email and password are required."}, status=400)
+        if password != confirm:
+            return Response({"error": "Passwords do not match."}, status=400)
+        if CustomUser.objects.filter(email=email).exists():
+            return Response({"error": "An account with this email already exists."}, status=400)
+        try:
+            validate_password(password)
+        except ValidationError as exc:
+            return Response({"error": " ".join(exc.messages)}, status=400)
+        first, _, last = full_name.partition(" ")
+        user = CustomUser.objects.create_user(
+            email=email, password=password, first_name=first, last_name=last, phone=phone
+        )
+        CustomerProfile.objects.get_or_create(user=user)
+        return _auth_response(user, status.HTTP_201_CREATED)
+
+
+def _order_payload(order, payment):
+    return {
+        "orderNumber": order.order_number,
+        "date": order.created_at.isoformat(),
+        "customerName": order.customer_name,
+        "customerEmail": order.customer_email,
+        "customerPhone": order.customer_phone,
+        "city": order.shipping_address.get("city", ""),
+        "address": order.shipping_address.get("line1", ""),
+        "deliveryMethod": order.delivery_method,
+        "paymentMethod": payment.method,
+        "paymentStatus": payment.status,
+        "transactionRef": payment.transaction_ref,
+        "status": order.status,
+        "items": [{
+            "sku": item.sku,
+            "name": item.product_name,
+            "variantLabel": item.variant_label,
+            "unitPrice": float(item.unit_price),
+            "quantity": item.quantity,
+            "lineTotal": float(item.line_total),
+        } for item in order.items.all()],
+        "subtotal": float(order.subtotal),
+        "discount": float(order.discount_amount),
+        "tax": float(order.tax_amount),
+        "shipping": float(order.shipping_fee),
+        "total": float(order.total_amount),
+        "couponCode": order.coupon.code if order.coupon else "",
+        "isDemo": True,
+    }
+
+
+class StorefrontOrderCreateView(APIView):
+    permission_classes = [permissions.AllowAny]
+
+    @transaction.atomic
+    def post(self, request):
+        items = request.data.get("items") or []
+        if not items:
+            return Response({"error": "Your cart is empty."}, status=400)
+        cart = get_or_create_cart(request)
+        cart.items.all().delete()
+        for row in items:
+            product = Product.objects.filter(pk=row.get("productId"), status="ACTIVE").first()
+            if not product:
+                return Response({"error": "A product in your cart is no longer available."}, status=400)
+            variant = product.variants.filter(pk=row.get("variantId"), is_active=True).first() if row.get("variantId") else None
+            quantity = int(row.get("quantity", 1))
+            if quantity < 1:
+                return Response({"error": "Invalid item quantity."}, status=400)
+            CartItem.objects.create(cart=cart, product=product, variant=variant, quantity=quantity)
+        address = {
+            "line1": str(request.data.get("address", "")).strip(),
+            "city": str(request.data.get("city", "")).strip(),
+            "postal_code": str(request.data.get("pincode", "")).strip(),
+            "state": str(request.data.get("state", "")).strip(),
+            "country": "India",
+        }
+        if not address["line1"] or not address["city"] or not address["postal_code"]:
+            return Response({"error": "A complete delivery address is required."}, status=400)
+        try:
+            order = create_order_from_cart(
+                cart=cart,
+                customer_info={
+                    "name": str(request.data.get("customerName", "")).strip(),
+                    "email": str(request.data.get("customerEmail", "")).strip().lower(),
+                    "phone": str(request.data.get("customerPhone", "")).strip(),
+                },
+                shipping_address=address,
+                delivery_method=request.data.get("deliveryMethod", "STANDARD"),
+                coupon_code=request.data.get("couponCode", ""),
+                idempotency_key=request.headers.get("Idempotency-Key"),
+                user=request.user,
+            )
+            outcome = request.data.get("simulatedOutcome", PaymentStatus.SUCCESS)
+            payment = process_demo_payment(
+                order,
+                request.data.get("paymentMethod", "UPI"),
+                outcome,
+            )
+        except (ValueError, TypeError) as exc:
+            return Response({"error": str(exc)}, status=400)
+        return Response({"order": _order_payload(order, payment)}, status=status.HTTP_201_CREATED)
