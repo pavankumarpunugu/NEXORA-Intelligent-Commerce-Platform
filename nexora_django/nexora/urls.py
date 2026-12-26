@@ -13,7 +13,7 @@ from .compat_api import (
     StorefrontAccountOrdersView, StorefrontAddressesView, StorefrontAddressDetailView,
     StorefrontAccountReviewsView, StorefrontReviewCreateView,
     StorefrontEmptyNotificationsView, StorefrontSessionsView, StorefrontChangePasswordView,
-    StorefrontOrderActionView,
+    StorefrontOrderActionView, StorefrontAdminOverviewView,
 )
 
 urlpatterns = [
@@ -43,6 +43,7 @@ urlpatterns = [
     path("api/account/notifications", StorefrontEmptyNotificationsView.as_view(), name="storefront-notifications"),
     path("api/reviews", StorefrontReviewCreateView.as_view(), name="storefront-review-create"),
     path("api/orders", StorefrontOrderCreateView.as_view(), name="storefront-order-create"),
+    path("api/admin/overview", StorefrontAdminOverviewView.as_view(), name="storefront-admin-overview"),
     # REST API v1
     path("api/v1/auth/", include("apps.accounts.urls")),
     path("api/v1/catalog/", include("apps.catalog.urls")),
