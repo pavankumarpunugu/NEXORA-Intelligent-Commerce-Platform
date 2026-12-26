@@ -192,3 +192,26 @@ def test_storefront_checkout_creates_order_and_demo_payment(sample_product):
     assert order_data["total"] > 0
     sample_product.refresh_from_db()
     assert sample_product.stock == 3
+
+
+@pytest.mark.django_db
+def test_one_time_admin_setup_and_admin_overview():
+    from rest_framework.test import APIClient
+
+    client = APIClient()
+    payload = {
+        "fullName": "NEXORA Owner",
+        "email": "owner@nexora.example",
+        "password": "NexoraOwnerStrong!2026",
+    }
+    created = client.post("/api/auth/setup-admin", payload, format="json")
+    assert created.status_code == 201
+    assert created.data["user"]["role"] == UserRole.SUPER_ADMIN
+    blocked = client.post("/api/auth/setup-admin", payload, format="json")
+    assert blocked.status_code == 403
+
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {created.data['token']}")
+    overview = client.get("/api/admin/overview?days=7")
+    assert overview.status_code == 200
+    assert "totalRevenue" in overview.data["kpis"]
+    assert "dailySeries" in overview.data
