@@ -11,11 +11,6 @@ from apps.cart.services import get_or_create_cart
 from apps.inventory.models import InsufficientStockError, release_reservations_for_order
 from .models import Order, OrderItem, OrderStatus, create_order_from_cart
 
-class OrderViewSet(viewsets.ReadOnlyModelViewSet):
-    throttle_scope = "checkout"
-    serializer_class = OrderSerializer
-    permission_classes = [permissions.IsAuthenticated]
-    lookup_field = "order_number"
 
 class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:
@@ -37,6 +32,9 @@ class OrderSerializer(serializers.ModelSerializer):
 
 
 class OrderViewSet(viewsets.ReadOnlyModelViewSet):
+    # ScopedRateThrottle reads this from the view instance. Keep it on the
+    # ViewSet instead of passing it through the @action decorator.
+    throttle_scope = "checkout"
     serializer_class = OrderSerializer
     permission_classes = [permissions.IsAuthenticated]
     lookup_field = "order_number"
@@ -53,7 +51,6 @@ class OrderViewSet(viewsets.ReadOnlyModelViewSet):
         methods=["post"],
         permission_classes=[permissions.AllowAny],
         throttle_classes=[ScopedRateThrottle],
-        throttle_scope="checkout",
     )
     def checkout(self, request):
         cart = get_or_create_cart(request)
