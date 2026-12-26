@@ -110,6 +110,7 @@ export default function App() {
 
   // Multi-filter state
   const [selectedCategory, setSelectedCategory] = useState<CategorySlug | 'all'>('all');
+  const [selectedCollection, setSelectedCollection] = useState<'all' | 'deals' | 'new' | 'bestsellers'>('all');
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [maxPrice, setMaxPrice] = useState<number>(210000);
   const [minDiscount, setMinDiscount] = useState<number>(0);
@@ -245,6 +246,7 @@ export default function App() {
       .filter((p) => discPct(p.price, p.originalPrice) >= minDiscount)
       .filter((p) => p.rating >= minRating)
       .filter((p) => (inStockOnly ? p.stock > 0 : true))
+      .filter((p) => selectedCollection === 'deals' ? discPct(p.price, p.originalPrice) >= 10 : selectedCollection === 'new' ? p.isNewArrival : selectedCollection === 'bestsellers' ? p.isBestseller : true)
       .filter((p) =>
         !q
           ? true
@@ -260,7 +262,7 @@ export default function App() {
         if (sortBy === 'rating') return b.rating - a.rating;
         return Number(Boolean(b.imageUrl)) - Number(Boolean(a.imageUrl)) || b.soldCount - a.soldCount;
       });
-  }, [products, selectedCategory, selectedBrands, maxPrice, minDiscount, minRating, inStockOnly, searchQuery, sortBy]);
+  }, [products, selectedCategory, selectedCollection, selectedBrands, maxPrice, minDiscount, minRating, inStockOnly, searchQuery, sortBy]);
 
   const perPage = 9;
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / perPage));
@@ -360,6 +362,7 @@ export default function App() {
 
   const clearFilters = () => {
     setSelectedCategory('all');
+    setSelectedCollection('all');
     setSelectedBrands([]);
     setMaxPrice(210000);
     setMinDiscount(0);
@@ -370,7 +373,16 @@ export default function App() {
   };
 
   const goCategory = (slug: CategorySlug | 'all') => {
+    setSelectedCollection('all');
     setSelectedCategory(slug);
+    setPage(1);
+    setRoute('catalog');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const goCollection = (collection: 'deals' | 'new' | 'bestsellers') => {
+    setSelectedCategory('all');
+    setSelectedCollection(collection);
     setPage(1);
     setRoute('catalog');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -589,6 +601,11 @@ export default function App() {
             >
               {currentUser ? 'Account' : 'Sign In'}
             </button>
+            <button onClick={() => goCollection('deals')} className="py-1 whitespace-nowrap transition-colors hover:text-[#536DFF]">Deals</button>
+            <button onClick={() => goCollection('new')} className="py-1 whitespace-nowrap transition-colors hover:text-[#536DFF]">New Arrivals</button>
+            <button onClick={() => goCollection('bestsellers')} className="py-1 whitespace-nowrap transition-colors hover:text-[#536DFF]">Best Sellers</button>
+            <button onClick={() => openInfo('about')} className="py-1 whitespace-nowrap transition-colors hover:text-[#536DFF]">About</button>
+            <button onClick={() => openInfo('contact')} className="py-1 whitespace-nowrap transition-colors hover:text-[#536DFF]">Contact</button>
             {(!currentUser || currentUser.role !== 'CUSTOMER') && (
               <button
                 onClick={() => navigateProtected('admin')}
