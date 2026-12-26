@@ -236,6 +236,15 @@ export default function App() {
 
   const activeSlide = heroSlides[slideIdx];
 
+  // Automatically advance the home-page hero carousel every five seconds.
+  useEffect(() => {
+    if (route !== 'home' || heroSlides.length < 2) return;
+    const timer = window.setInterval(() => {
+      setSlideIdx((current) => (current + 1) % heroSlides.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [route, heroSlides.length]);
+
   const filteredProducts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return products
