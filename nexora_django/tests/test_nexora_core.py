@@ -149,6 +149,7 @@ def test_storefront_catalog_bootstrap_uses_database_products(sample_product):
     assert any(item["sku"] == sample_product.sku for item in response.data["products"])
 
 
+@pytest.mark.django_db
 def test_storefront_registration_and_authenticated_profile():
     from rest_framework.test import APIClient
 
