@@ -25,6 +25,8 @@ jobs:
         working-directory: nexora_django
     env:
       DJANGO_SETTINGS_MODULE: nexora.settings.dev
+      # Non-production key used only by the isolated GitHub Actions test runner.
+      DJANGO_SECRET_KEY: ci-only-not-a-production-secret
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
