@@ -115,9 +115,9 @@ export function CheckoutView({
   const [name, setName] = useState(currentUser?.fullName || '');
   const [email, setEmail] = useState(currentUser?.email || '');
   const [phone, setPhone] = useState(currentUser?.phone || '');
-  const [address, setAddress] = useState('42 Indiranagar 100ft Rd');
-  const [city, setCity] = useState('Bengaluru');
-  const [pincode, setPincode] = useState('560038');
+  const [address, setAddress] = useState('');
+  const [city, setCity] = useState('');
+  const [pincode, setPincode] = useState('');
   const [deliveryMethod, setDeliveryMethod] = useState<'STANDARD' | 'EXPRESS'>('STANDARD');
   const [paymentMethod, setPaymentMethod] = useState<'CARD' | 'UPI' | 'NET_BANKING' | 'WALLET'>('UPI');
   const [selectedUpi, setSelectedUpi] = useState(UPI_APPS[0].id);
@@ -170,6 +170,10 @@ export function CheckoutView({
       setStepError('Please enter a valid email address.');
       return;
     }
+    if (!phone.trim()) {
+      setStepError('Please enter your delivery phone number.');
+      return;
+    }
     setStepError(null);
     setStep(2);
   };
@@ -177,6 +181,10 @@ export function CheckoutView({
   const handleStep2Next = () => {
     if (!address.trim() || !city.trim() || !pincode.trim()) {
       setStepError('Please enter your street address, city, and postal code.');
+      return;
+    }
+    if (!/^\\d{6}$/.test(pincode.trim())) {
+      setStepError('Please enter a valid 6-digit Indian PIN code.');
       return;
     }
     setStepError(null);
