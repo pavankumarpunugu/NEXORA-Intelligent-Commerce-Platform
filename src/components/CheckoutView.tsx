@@ -183,7 +183,7 @@ export function CheckoutView({
       setStepError('Please enter your street address, city, and postal code.');
       return;
     }
-    if (!/^\\d{6}$/.test(pincode.trim())) {
+    if (!/^\d{6}$/.test(pincode.trim())) {
       setStepError('Please enter a valid 6-digit Indian PIN code.');
       return;
     }
