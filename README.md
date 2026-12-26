@@ -1,34 +1,40 @@
 # NEXORA — Intelligent Commerce Platform
 
-NEXORA is a full-stack commerce application built with a React storefront and a Python/Django commerce backend. Django is the source of truth for customers, catalog, inventory, carts, orders, payments, reviews and operations.
+NEXORA is a single-domain full-stack commerce application. Django serves the React storefront, customer/admin pages, static frontend assets, and commerce APIs from one Render web service.
 
-## Architecture
+## Production architecture
 
-- **Storefront:** React 19, TypeScript, Vite, Tailwind CSS and responsive components.
-- **Backend:** Python 3.12+, Django 5, Django REST Framework and SimpleJWT.
-- **Database:** PostgreSQL (Neon in deployment); SQLite is for local development only.
-- **Admin:** Authenticated Django admin with NEXORA domain models registered.
-- **Analytics and ML:** Local scikit-learn / Pandas / NumPy modules for product recommendations, customer segmentation, sales forecasting and review sentiment.
-- **Deployment:** Render static site for the React build and Render Python web service for Django.
-- **Shopping assistant:** Deterministic catalog-grounded matching. No external LLM provider or API key is required.
+- **One application URL:** https://nexoraecom.onrender.com
+- **Frontend:** React, TypeScript, Vite and Tailwind CSS. Vite builds the frontend into static assets served by Django/WhiteNoise.
+- **Backend:** Python 3.12+, Django, Django REST Framework and SimpleJWT.
+- **Database:** PostgreSQL (Neon in production). SQLite is only a local development fallback.
+- **Machine learning:** Local scikit-learn, Pandas and NumPy modules. No Gemini, OpenAI or Groq API keys or external LLM dependency.
+- **Payments:** Simulated demo payments only. No real money is charged and no card number, CVV, PIN, OTP or banking password is collected or stored.
 
 ## Customer workflows
 
-- Browse the catalog, search and filter products, view product details and compare items.
+- Browse, search and filter products; view product details.
 - Register and sign in with JWT authentication.
-- Maintain a wishlist and customer profile; manage saved addresses.
+- Maintain a wishlist, profile and saved addresses.
 - Place guest or signed-in orders with server-side price, coupon, tax, shipping and inventory validation.
-- Use simulated demo payments only. **No real money is charged and no card number, CVV, PIN, OTP or banking password is collected or stored.**
 - View order history, cancel eligible orders, request returns and submit product reviews.
 
-## Administration
+## Administration and APIs
 
-The React admin overview reports commerce metrics from Django/PostgreSQL. Operational CRUD is available through the authenticated Django admin at `/django-admin/` on the API service. The first administrator is provisioned once through the storefront setup flow; subsequent setup attempts are rejected.
+- Django admin: `/django-admin/`
+- Health check: `/healthz/`
+- Catalog bootstrap: `/api/catalog/bootstrap`
+- Customer authentication: `/api/auth/`
+- Checkout: `/api/orders`
+- Admin overview: `/api/admin/overview`
+- Versioned APIs: `/api/v1/`
+- OpenAPI documentation: `/api/docs/`
+
+The Django admin is the management interface for registered commerce models. The React admin dashboard must only expose operational actions backed by implemented, permission-protected API endpoints.
 
 ## Local development
 
-### Storefront
-
+### Frontend
 ```bash
 npm install
 npm run lint
@@ -36,8 +42,7 @@ npm run build
 npm run dev
 ```
 
-### Django API
-
+### Django
 ```bash
 cd nexora_django
 python -m venv .venv
@@ -50,23 +55,12 @@ python manage.py seed_nexora
 python manage.py runserver
 ```
 
-Set `VITE_API_BASE_URL` for the frontend when the API runs on a different origin. Add the exact frontend origin to Django's `CORS_ALLOWED_ORIGINS`.
+For local split-origin development only, set `VITE_API_BASE_URL` and configure Django `CORS_ALLOWED_ORIGINS`. Production uses the same origin for frontend and API.
 
-## Important API routes
+## Deployment and security
 
-- `/healthz/` — database-aware service health check.
-- `/api/catalog/bootstrap` — storefront catalog, coupons and reviews.
-- `/api/auth/register`, `/api/auth/login`, `/api/auth/setup-admin` — customer authentication and one-time administrator setup.
-- `/api/orders` — server-authoritative checkout and demo payment processing.
-- `/api/admin/overview` — role-protected admin metrics.
-- `/api/v1/` — versioned Django REST API.
-- `/api/docs/` — OpenAPI / Swagger documentation.
-
-## Security and deployment notes
-
-- Keep `DJANGO_SECRET_KEY` and `DATABASE_URL` in Render environment variables; never commit secrets.
-- Configure `CORS_ALLOWED_ORIGINS` with the exact deployed storefront origin.
-- The current bootstrap deploy generates the initial Django migrations before running `migrate`; after the first migration set is reviewed and committed, remove `makemigrations` from the production build command.
+- Deploy the Django service from the repository root configuration in Render, using the `nexora_django/` Python project and built frontend assets.
+- Keep `DJANGO_SECRET_KEY` and `DATABASE_URL` in the Render environment; never commit secrets.
 - Keep demo payment mode enabled unless a separately audited real payment integration is intentionally introduced.
-- CI checks the TypeScript build and Django checks/tests on pull requests.
-
+- Commit reviewed Django migrations and run `migrate` during deployment; do not generate migrations as a production build side effect.
+- CI checks the frontend TypeScript build and Django checks/tests on pull requests.
