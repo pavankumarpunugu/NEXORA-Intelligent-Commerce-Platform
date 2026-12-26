@@ -104,7 +104,7 @@ export function AdminDashboard({ currentUser, products, onCatalogMutated, showTo
             {navItems.map(({ key, label, icon: Icon }) => (
               <button
                 key={key}
-                onClick={() => setSection(key)}
+                onClick={() => { if (key === "overview") setSection(key); else window.open(((import.meta as any).env?.VITE_API_BASE_URL || "") + "/django-admin/", "_blank", "noopener,noreferrer"); }}
                 className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium transition-colors whitespace-nowrap ${
                   section === key
                     ? 'bg-[#7657FF]/25 text-white'
