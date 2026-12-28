@@ -111,6 +111,7 @@ export default function App() {
 
   // Multi-filter state
   const [selectedCategory, setSelectedCategory] = useState<CategorySlug | 'all'>('all');
+  const [selectedCollection, setSelectedCollection] = useState<'all' | 'deals' | 'new' | 'bestsellers'>('all');
   const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
   const [maxPrice, setMaxPrice] = useState<number>(210000);
   const [minDiscount, setMinDiscount] = useState<number>(0);
@@ -269,6 +270,7 @@ export default function App() {
       .filter((p) => discPct(p.price, p.originalPrice) >= minDiscount)
       .filter((p) => p.rating >= minRating)
       .filter((p) => (inStockOnly ? p.stock > 0 : true))
+      .filter((p) => selectedCollection === 'deals' ? discPct(p.price, p.originalPrice) >= 10 : selectedCollection === 'new' ? p.isNewArrival : selectedCollection === 'bestsellers' ? p.isBestseller : true)
       .filter((p) =>
         !q
           ? true
@@ -284,7 +286,7 @@ export default function App() {
         if (sortBy === 'rating') return b.rating - a.rating;
         return Number(Boolean(b.imageUrl)) - Number(Boolean(a.imageUrl)) || b.soldCount - a.soldCount;
       });
-  }, [products, selectedCategory, selectedBrands, maxPrice, minDiscount, minRating, inStockOnly, searchQuery, sortBy]);
+  }, [products, selectedCategory, selectedCollection, selectedBrands, maxPrice, minDiscount, minRating, inStockOnly, searchQuery, sortBy]);
 
   const perPage = 9;
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / perPage));
@@ -384,6 +386,7 @@ export default function App() {
 
   const clearFilters = () => {
     setSelectedCategory('all');
+    setSelectedCollection('all');
     setSelectedBrands([]);
     setMaxPrice(210000);
     setMinDiscount(0);
@@ -394,7 +397,22 @@ export default function App() {
   };
 
   const goCategory = (slug: CategorySlug | 'all') => {
+    setSelectedCollection('all');
     setSelectedCategory(slug);
+    setPage(1);
+    setRoute('catalog');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const goCollection = (collection: 'deals' | 'new' | 'bestsellers') => {
+    setSelectedCategory('all');
+    setSelectedBrands([]);
+    setMaxPrice(210000);
+    setMinDiscount(0);
+    setMinRating(0);
+    setInStockOnly(false);
+    setSearchQuery('');
+    setSelectedCollection(collection);
     setPage(1);
     setRoute('catalog');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -622,6 +640,11 @@ export default function App() {
             >
               {currentUser ? 'Account' : 'Sign In'}
             </button>
+            <button onClick={() => goCollection('deals')} className="py-1 whitespace-nowrap transition-colors hover:text-[#536DFF]">Deals</button>
+            <button onClick={() => goCollection('new')} className="py-1 whitespace-nowrap transition-colors hover:text-[#536DFF]">New Arrivals</button>
+            <button onClick={() => goCollection('bestsellers')} className="py-1 whitespace-nowrap transition-colors hover:text-[#536DFF]">Best Sellers</button>
+            <button onClick={() => openInfo('about')} className="py-1 whitespace-nowrap transition-colors hover:text-[#536DFF]">About</button>
+            <button onClick={() => openInfo('contact')} className="py-1 whitespace-nowrap transition-colors hover:text-[#536DFF]">Contact</button>
             {(!currentUser || currentUser.role !== 'CUSTOMER') && (
               <button
                 onClick={() => navigateProtected('admin')}
@@ -652,6 +675,20 @@ export default function App() {
             </button>
           </div>
         </div>
+
+        {/* Compact mobile storefront navigation */}
+        {route !== 'admin' && (
+          <nav aria-label="Store navigation" className="lg:hidden border-t border-slate-100 bg-white">
+            <div className="mx-auto flex max-w-[1440px] items-center gap-2 overflow-x-auto no-scrollbar px-4 py-2">
+              <button onClick={() => goCategory('all')} className="shrink-0 rounded-full bg-[#101426] px-3 py-1.5 text-[11px] font-semibold text-white">Shop</button>
+              <button onClick={() => goCollection('deals')} className="shrink-0 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] font-medium text-[#171A2B]">Deals</button>
+              <button onClick={() => goCollection('new')} className="shrink-0 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] font-medium text-[#171A2B]">New Arrivals</button>
+              <button onClick={() => goCollection('bestsellers')} className="shrink-0 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] font-medium text-[#171A2B]">Best Sellers</button>
+              <button onClick={() => openInfo('about')} className="shrink-0 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] font-medium text-[#171A2B]">About</button>
+              <button onClick={() => openInfo('contact')} className="shrink-0 rounded-full border border-slate-200 px-3 py-1.5 text-[11px] font-medium text-[#171A2B]">Contact</button>
+            </div>
+          </nav>
+        )}
 
         {/* Clean Category Thumbnail Strip */}
         {route !== 'admin' && (
